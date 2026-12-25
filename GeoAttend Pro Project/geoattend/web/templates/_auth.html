@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import lang_switch, brand, remember_me with context %}
+{% block body %}
+<div class="auth">
+  <aside class="authL"><div class="ringbg"></div>
+    {{ brand("/") }}
+    <h2>{% block side_title %}{{ t("Attendance that happens") }} <span>{{ t("where the work is.") }}</span>{% endblock %}</h2>
+    <p>{% block side_text %}{{ t("Employees check in with one round button - only when their phone is really inside an office circle set by you.") }}{% endblock %}</p>
+    <ul>
+      <li><i>{{ ic("check", "i-sm") }}</i>{{ t("Unlimited offices, each with its own radius") }}</li>
+      <li><i>{{ ic("check", "i-sm") }}</i>{{ t("Server-side location check with anti-replay tokens") }}</li>
+      <li><i>{{ ic("check", "i-sm") }}</i>{{ t("Excel reports for hundreds of employees") }}</li>
+    </ul>
+    <div class="dev">{{ DEVELOPER }}</div>
+  </aside>
+  <main class="authR" id="main">
+    <div class="lang">{{ lang_switch(lang, csrf) }}</div>
+    <div class="authbox">
+      {{ brand("/") }}
+      {% block box %}{% endblock %}
+      <div class="dev-foot">{{ DEVELOPER }}</div>
+    </div>
+  </main>
+</div>
+{% endblock %}

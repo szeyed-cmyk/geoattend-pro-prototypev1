@@ -1,0 +1,10 @@
+{% extends "_emp.html" %}
+{% from "_leave.html" import leave_form, own_requests with context %}
+{% block title %}{{ t("Apply for leave") }}{% endblock %}
+{% block hero %}<a class="iconbtn glass" href="/app/attendance" aria-label="{{ t('Back') }}">{{ ic("chev-l") }}</a><div class="tx"><small>{{ t("My Attendance") }}</small><h1>{{ t("Apply for leave") }}</h1></div>{% endblock %}
+{% block content %}
+<div class="egrid">
+<div class="ecol"><div class="mcard pad">{{ leave_form(user, action, types, form, error, today, min_date, max_date, max_back) }}</div></div>
+<div class="ecol"><div class="mcard pad" id="mine"><div class="mh">{{ t("My leave requests") }}</div>{{ own_requests(reqs, action) }}</div></div>
+</div>
+{% endblock %}

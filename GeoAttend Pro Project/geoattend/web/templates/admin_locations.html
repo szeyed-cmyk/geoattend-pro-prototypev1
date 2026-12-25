@@ -1,0 +1,31 @@
+{% extends "_admin.html" %}
+{% block title %}{{ t("Locations") }}{% endblock %}
+{% block mtitle %}{{ t("Locations") }}{% endblock %}
+{% block msub %}{{ num(n_active) }} {{ t("active") }} · {{ num(n_all - n_active) }} {{ t("closed") }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ static('vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>{{ t("Locations") }}</h1><p>{{ t("Create any number of offices with their own name, coordinates and radius.") }}</p></div>
+  <div class="acts"><a class="btn pri" href="/admin/locations/new">{{ ic("plus") }}{{ t("Add location") }}</a></div></div>
+<div class="grid-l">
+  <div class="card">
+    <div class="toolbar"><form class="search" method="get" action="/admin/locations">{{ ic("search") }}<input name="q" value="{{ q }}" placeholder="{{ t('Search locations') }}" aria-label="{{ t('Search locations') }}"><input type="hidden" name="f" value="{{ f }}"></form><span class="sp"></span>
+      <div class="tabs"><a class="{{ 'on' if f == 'all' }}" href="/admin/locations?f=all">{{ t("All") }} <span class="cnt">{{ num(n_all) }}</span></a><a class="{{ 'on' if f == 'active' }}" href="/admin/locations?f=active">{{ t("Active") }} <span class="cnt">{{ num(n_active) }}</span></a><a class="{{ 'on' if f == 'closed' }}" href="/admin/locations?f=closed">{{ t("Closed") }} <span class="cnt">{{ num(n_all - n_active) }}</span></a></div></div>
+    <div class="lpad">
+    {% for l in locs %}
+    <div class="loc-card {{ 'sel' if loop.first }} {{ '' if l.is_active else 'off' }}" data-id="{{ l.id }}"><div class="ibox {{ 'ib' if l.is_active else 'in' }}">{{ ic("map-pin") }}</div>
+      <div class="grow"><b>{{ l.name }}</b><div class="meta">{{ l.address or "-" }}</div>
+        <div class="tags"><span class="badge b-gray nd">{{ num(l.radius_m) }} {{ t("m_unit") }}</span><span class="badge b-gray nd mono">{{ "%.4f"|format(l.lat) }}, {{ "%.4f"|format(l.lng) }}</span><span class="badge b-blue nd">{{ num(tapped.get(l.id, 0)) }}/{{ num(assigned.get(l.id, 0)) }} {{ t("today") }}</span>{% if l.open_to_all %}<span class="badge b-teal nd">{{ t("Open to all") }}</span>{% endif %}</div></div>
+      <div class="side-r"><span class="badge {{ 'b-ok' if l.is_active else 'b-gray' }}">{{ t("Active") if l.is_active else t("Closed") }}</span>
+      <form method="post" action="/admin/locations/{{ l.id }}/toggle" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button type="submit" class="switch {{ 'on' if l.is_active }}" aria-label="{{ t('Active') }}: {{ l.name }}" title="{{ t('Active') if l.is_active else t('Closed') }}"></button></form>
+      <a class="iconbtn s" href="/admin/locations/{{ l.id }}" aria-label="{{ t('Edit') }}: {{ l.name }}">{{ ic("pencil", "i-sm") }}</a></div></div>
+    {% else %}
+    <div class="emptybox">{{ ic("map-pin") }}<div>{{ t("No locations yet. Add your first office.") }}</div></div>
+    {% endfor %}
+    </div>
+  </div>
+  <div class="card pad"><div id="lm" class="mapbox tall"></div><div class="legendbar"><span><i class="k-brand"></i>{{ t("Active circle") }}</span><span><i class="k-off"></i>{{ t("Closed") }}</span></div></div>
+</div>
+<a class="fab" href="/admin/locations/new" aria-label="{{ t('Add location') }}">{{ ic("plus", "i-lg") }}</a>
+{{ json_script("loc-data", data) }}
+{% endblock %}
+{% block scripts %}<script src="{{ static('vendor/leaflet/leaflet.js') }}" defer></script><script src="{{ static('js/map-admin.js') }}" defer></script>{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import brand with context %}
+{% block title %}{{ t("About") }}{% endblock %}
+{% block body_class %}plain{% endblock %}
+{% block body %}
+<main id="main" class="pcard">
+  {{ brand("/start") }}
+  <span class="badge b-blue nd">{{ t("Version") }} {{ VERSION }}</span>
+  <p>{{ t(TAGLINE) }}</p>
+  <div class="strong">{{ DEVELOPER }}</div>
+  <div class="alert">{{ ic("info", "i-sm") }}<div>{{ t("Open-source components: FastAPI, SQLAlchemy, Jinja2, Leaflet (BSD-2), Chart.js (MIT), OpenStreetMap map tiles (© OpenStreetMap contributors), Inter and Plus Jakarta Sans fonts (OFL).") }}</div></div>
+  <a class="btn pri" href="/start">{{ ic("chev-l") }}{{ t("Back") }}</a>
+</main>
+{% endblock %}

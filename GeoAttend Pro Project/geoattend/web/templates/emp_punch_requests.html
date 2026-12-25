@@ -1,0 +1,36 @@
+{% extends "_emp.html" %}
+{% from "_leave.html" import approver_line with context %}
+{% block title %}{{ t("Punch requests") }}{% endblock %}
+{% block hero %}<a class="iconbtn glass" href="/app/attendance" aria-label="{{ t('Back') }}">{{ ic("chev-l") }}</a><div class="tx"><small>{{ t("My Attendance") }}</small><h1>{{ t("Forgot to punch?") }}</h1></div>{% endblock %}
+{% block content %}
+<div class="egrid">
+<div class="ecol">
+  <form class="mcard pad" method="post" action="/app/punch-requests"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <div class="mh">{{ t("New punch request") }}</div>
+    {% if error %}<div class="alert bad" role="alert">{{ ic("alert", "i-sm") }}<div>{{ t(error, days=max_back) }}</div></div>{% endif %}
+    <p class="hint">{{ t("Ask your admin to add a missed check-in or check-out. It counts only after approval.") }}</p>
+    {{ approver_line(user) }}
+    <div class="fgrid mt">
+      <div class="field"><label for="pd">{{ t("Date") }}</label><input class="input" type="date" id="pd" name="punch_date" value="{{ form.punch_date or today }}" min="{{ min_date }}" max="{{ today }}" required></div>
+      <div class="field"><label for="pt">{{ t("Time") }}</label><input class="input" type="time" id="pt" name="punch_time" value="{{ form.punch_time or '' }}" required></div>
+      <div class="field"><label for="pk">{{ t("Punch type") }}</label><select class="select" id="pk" name="kind" required><option value="in" {% if form.kind != 'out' %}selected{% endif %}>{{ t("Check-in") }}</option><option value="out" {% if form.kind == 'out' %}selected{% endif %}>{{ t("Check-out") }}</option></select></div>
+      <div class="field"><label for="pl">{{ t("Office") }}</label><select class="select" id="pl" name="location_id" required>{% for loc in locs %}<option value="{{ loc.id }}" {% if form.location_id == loc.id|string %}selected{% endif %}>{{ loc.name }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="field"><label for="pr">{{ t("Reason") }}</label><textarea class="input" id="pr" name="reason" maxlength="500" required placeholder="{{ t('Why did you miss the punch?') }}">{{ form.reason or '' }}</textarea></div>
+    <p class="hint">{{ t("Up to {days} days back. Times are in {tz}.", days=num(max_back), tz=cfg['timezone']) }}</p>
+    {% if locs %}<button class="btn pri lg block" type="submit">{{ t("Send request") }}{{ ic("arrow-r") }}</button>{% else %}<div class="alert warn">{{ ic("info", "i-sm") }}<div>{{ t("No office assigned - contact your admin.") }}</div></div>{% endif %}
+  </form>
+</div>
+<div class="ecol">
+  <div class="mcard pad"><div class="mh">{{ t("My punch requests") }}</div>
+    {% for r, lt, dlt in rows %}
+    <div class="req"><div class="dbox"><b>{{ num(r.punch_date.day) }}</b><span>{{ t(r.punch_date.strftime('%b')) }}</span></div>
+      <div class="tx"><b>{{ t("Check-in") if r.kind == 'in' else t("Check-out") }} · {{ hm(lt) }} {{ ap(lt) }}</b><small>{{ r.location.name if r.location else "-" }} · {{ r.reason }}</small>{% if r.admin_note %}<small>{{ t("Admin note") }}: {{ r.admin_note }}</small>{% endif %}</div>
+      <span class="badge {{ 'b-warn' if r.status == 'pending' else ('b-ok' if r.status == 'approved' else 'b-bad') }}">{{ t(r.status|capitalize) }}</span></div>
+    {% else %}
+    <div class="emptybox">{{ ic("clock") }}<div>{{ t("No punch requests yet.") }}</div></div>
+    {% endfor %}
+  </div>
+</div>
+</div>
+{% endblock %}

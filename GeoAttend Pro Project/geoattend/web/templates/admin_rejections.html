@@ -1,0 +1,30 @@
+{% extends "_admin.html" %}
+{% from "_macros.html" import pager, kpi as kcard with context %}
+{% block title %}{{ t("Rejected taps") }}{% endblock %}
+{% block mtitle %}{{ t("Rejected taps") }}{% endblock %}
+{% block msub %}{{ t("Last 30 days") }}{% endblock %}
+{% block content %}
+{% macro url(p) %}/admin/rejections?reason={{ reason|urlencode }}&amp;page={{ p }}{% endmacro %}
+{% macro share(n) %}{% if kpi.today %}{{ num((100 * n / kpi.today)|round|int) }}%{% endif %}{% endmacro %}
+<div class="ph"><div><h1>{{ t("Rejected taps") }}</h1><p>{{ t("Every refused check-in attempt is logged: outside zone, weak GPS, replayed or expired tokens, device mismatch, rate limits.") }}</p></div></div>
+<div class="kpis k4">
+  {{ kcard("flag", "ir", num(kpi.today), t("Rejected today")) }}
+  {{ kcard("mappin-off", "ia", num(kpi.outside), t("Outside the zone"), share(kpi.outside), "t-warn") }}
+  {{ kcard("signal", "is", num(kpi.weak), t("Weak GPS"), share(kpi.weak)) }}
+  {{ kcard("smartphone", "iv", num(kpi.device), t("Device mismatch"), share(kpi.device), "t-vio") }}
+</div>
+<div class="card mb">
+  <form class="toolbar" method="get" action="/admin/rejections"><select class="select" name="reason" data-autosubmit aria-label="{{ t('Reason') }}"><option value="">{{ t("All reasons") }}</option>{% for a in reasons %}<option value="{{ a }}" {% if a == reason %}selected{% endif %}>{{ a }}</option>{% endfor %}</select><span class="sp"></span><span class="chip">{{ ic("calendar", "i-sm") }}{{ t("Last 30 days") }}</span></form>
+  <div class="tablewrap"><table class="tb"><thead><tr><th>{{ t("Employee") }}</th><th>{{ t("Reason") }}</th><th>{{ t("Detail") }}</th><th class="num">{{ t("Distance") }}</th><th class="num">{{ t("Accuracy") }}</th><th>{{ t("Time") }}</th><th>IP</th></tr></thead><tbody>
+  {% for r, lt in rows %}<tr><td>{% if r.user %}<a class="who" href="/admin/employees/{{ r.user_id }}"><div class="av sm a{{ (r.user_id % 6) + 1 }}">{{ r.user.initials }}</div><b>{{ r.user.full_name }}</b></a>{% else %}-{% endif %}</td><td><span class="badge {{ {'outside': 'b-bad', 'poor_accuracy': 'b-warn'}.get(r.reason, 'b-gray') }}">{{ r.reason }}</span></td><td class="wrap-ok sec">{{ r.detail }}</td><td class="num">{{ dist(r.distance_m) if r.distance_m is not none else "-" }}</td><td class="num">{{ ("±" ~ dist(r.accuracy)) if r.accuracy is not none else "-" }}</td><td class="mono sec">{{ lt.strftime("%Y-%m-%d %H:%M:%S") }}</td><td class="mono muted">{{ r.ip }}</td></tr>
+  {% else %}<tr><td colspan="7"><div class="emptybox">{{ ic("check-circle") }}<div>{{ t("No rejected taps.") }}</div></div></td></tr>{% endfor %}
+  </tbody></table></div>
+  {{ pager(page, pages, url, t) }}
+</div>
+{% if flagged %}
+<div class="card"><div class="card-h mb"><h3>{{ t("Flagged taps (saved, needs review)") }}</h3><span class="badge b-warn nd">{{ num(flagged|length) }}</span></div>
+  <div class="tablewrap prev"><table class="tb"><thead><tr><th>{{ t("Time") }}</th><th>{{ t("Employee") }}</th><th>{{ t("Location") }}</th><th>{{ t("Reason") }}</th></tr></thead><tbody>
+  {% for f, lt in flagged %}<tr><td class="mono sec">{{ lt.strftime("%Y-%m-%d %H:%M") }}</td><td><a class="plain-l" href="/admin/employees/{{ f.user_id }}">{{ f.user.full_name }}</a></td><td>{{ f.location.name if f.location else "-" }}</td><td class="wrap-ok">{% if f.low_accuracy %}<span class="badge b-warn nd">{{ t("Low accuracy") }} ±{{ dist(f.accuracy) }}</span> {% endif %}{{ f.flag_reason }}</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endif %}
+{% endblock %}

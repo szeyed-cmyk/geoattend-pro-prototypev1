@@ -1,0 +1,49 @@
+{% macro status_badge(status, t) -%}
+{%- set m = {"on_time": ("b-ok", "On time"), "late": ("b-warn", "Late"), "absent": ("b-bad", "Absent"), "leave": ("b-vio", "Leave"), "holiday": ("b-teal", "Holiday"), "off": ("b-gray", "Off"), "not_yet": ("b-blue", "Not yet in"), "future": ("b-gray", "-"), "not_joined": ("b-gray", "-")} -%}
+{%- set b = m.get(status, ("b-gray", status)) -%}
+<span class="badge {{ b[0] }}">{{ t(b[1]) }}</span>
+{%- endmacro %}
+
+{% macro avatar(u, cls="") -%}
+<div class="av {{ cls }} a{{ (u.id % 6) + 1 }}" aria-hidden="true">{{ u.initials }}</div>
+{%- endmacro %}
+
+{% macro csrf_input(csrf) -%}<input type="hidden" name="csrf_token" value="{{ csrf }}">{%- endmacro %}
+
+{% macro brand(href="/") -%}
+<a class="brand" href="/{{ href|relpath }}"><img src="{{ static('icons/favicon.svg') }}" alt="" width="34" height="34"><b>GeoAttend<span>Pro</span></b></a>
+{%- endmacro %}
+
+{% macro bar(pct, cls="") -%}
+<svg class="bar {{ cls }}" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="bg" width="100" height="6" rx="3"/><rect class="fg" width="{{ [[pct|int, 0]|max, 100]|min }}" height="6" rx="3"/></svg>
+{%- endmacro %}
+
+{% macro kpi(icn, col, value, label, pill="", pcol="t-neu", count="") -%}
+<div class="kpi"><div class="ic {{ col }}">{{ ic(icn) }}</div>{% if pill %}<span class="t {{ pcol }}">{{ pill }}</span>{% endif %}<div class="v"{% if count %} data-count="{{ count }}"{% endif %}>{{ value }}</div><div class="l">{{ label }}</div></div>
+{%- endmacro %}
+
+{% macro remember_me(t, days, id="rm", checked=False, form="") -%}
+<label class="remember" for="{{ id }}"><input type="checkbox" id="{{ id }}" name="remember" value="1"{% if form %} form="{{ form }}"{% endif %}{% if checked %} checked{% endif %}><span class="check" aria-hidden="true">{{ ic("check") }}</span><span>{{ t("Remember me (stay signed in for {days} days)", days=days) }}</span></label>
+{%- endmacro %}
+
+{% macro pager(page, pages, url_for_page, t) -%}
+{% if pages > 1 %}
+<nav class="pager" aria-label="{{ t('Pages') }}"><span class="sec">{{ page }} / {{ pages }}</span><div class="pg">
+  {% if page > 1 %}<a href="/{{ url_for_page(page - 1)|relpath }}" aria-label="{{ t('Previous') }}">{{ ic("chev-l", "i-sm") }}</a>{% endif %}
+  {% for p in range([1, page - 2]|max, [pages, page + 2]|min + 1) %}
+    {% if p == page %}<span class="cur" aria-current="page">{{ p }}</span>{% else %}<a href="/{{ url_for_page(p)|relpath }}">{{ p }}</a>{% endif %}
+  {% endfor %}
+  {% if page < pages %}<a href="/{{ url_for_page(page + 1)|relpath }}" aria-label="{{ t('Next') }}">{{ ic("chev-r", "i-sm") }}</a>{% endif %}
+</div></nav>
+{% endif %}
+{%- endmacro %}
+
+{% macro lang_switch(lang, csrf, cls="") -%}
+<form method="post" action="/lang" class="inline lang-select {{ cls }}">
+<input type="hidden" name="csrf_token" value="{{ csrf }}">
+<select name="lang" aria-label="Language" class="chip js-lang">
+{% for code, name in langs.items() %}<option value="{{ code }}" {% if lang == code %}selected{% endif %}>{{ name }}</option>{% endfor %}
+</select>
+<noscript><button class="btn sm" type="submit">OK</button></noscript>
+</form>
+{%- endmacro %}

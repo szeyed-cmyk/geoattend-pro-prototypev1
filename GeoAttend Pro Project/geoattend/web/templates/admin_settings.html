@@ -1,0 +1,67 @@
+{% extends "_admin.html" %}
+{% block title %}{{ t("Settings") }}{% endblock %}
+{% block mtitle %}{{ t("Settings") }}{% endblock %}
+{% block msub %}{{ cfg.company_name }}{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>{{ t("Settings") }}</h1><p>{{ t("Company, work hours, GPS rules and language.") }}</p></div>
+  <div class="acts"><button class="btn pri" type="submit" form="setForm">{{ ic("check") }}{{ t("Save changes") }}</button></div></div>
+{% for e in errors %}<div class="alert bad" role="alert">{{ ic("alert", "i-sm") }}<div>{{ t("Invalid value") }}: {{ t("set_" + e) }}</div></div>{% endfor %}
+<form method="post" action="/admin/settings/logo" enctype="multipart/form-data" id="logoForm"><input type="hidden" name="csrf_token" value="{{ csrf }}"></form>
+<form method="post" action="/admin/settings/logo/remove" id="logoRemove"><input type="hidden" name="csrf_token" value="{{ csrf }}"></form>
+<div class="grid-s">
+<div class="card snav"><nav class="nav" aria-label="{{ t('Settings') }}"><a href="#s-company">{{ ic("building") }}{{ t("Company") }}</a><a href="#s-hours">{{ ic("clock") }}{{ t("Work schedule") }}</a><a href="#s-gps">{{ ic("crosshair") }}{{ t("GPS & anti-cheat") }}</a><a href="#s-lang">{{ ic("globe") }}{{ t("Language") }}</a><a href="#s-about">{{ ic("info") }}{{ t("About") }}</a><a href="#s-backup">{{ ic("sheet") }}{{ t("Backup & restore") }}</a></nav></div>
+<div class="stack">
+<form method="post" action="/admin/settings" id="setForm" class="stack">
+<input type="hidden" name="csrf_token" value="{{ csrf }}">
+<div class="card pad" id="s-company"><div class="card-h"><h3>{{ t("Company") }}</h3></div>
+  <div class="row mb">{% if cfg.logo %}<img class="logo-img" src="/brand/logo" alt="{{ t('Company logo') }}">{% else %}<div class="av lg a1">{{ cfgv.company_name[:2]|upper }}</div>{% endif %}
+    <div class="grow"><div class="strong">{{ t("Company logo") }}</div><div class="xs muted">{{ t("PNG or JPG · re-encoded and resized on upload") }}</div></div>
+    <label class="btn sm">{{ ic("upload", "i-sm") }}{{ t("Upload") }}<input type="file" name="logo" form="logoForm" accept="image/png,image/jpeg,image/webp" class="hidden" data-autosubmit-file></label>
+    {% if cfg.logo %}<button class="iconbtn s" type="submit" form="logoRemove" aria-label="{{ t('Remove') }}">{{ ic("trash", "i-sm") }}</button>{% endif %}</div>
+  <div class="fgrid"><div class="field"><label for="cn">{{ t("Company name") }}</label><input class="input" id="cn" name="company_name" value="{{ cfgv.company_name }}" maxlength="80" required></div>
+  <div class="field"><label for="tz">{{ t("Time zone") }}</label><select class="select" id="tz" name="timezone">{% for z in zones %}<option value="{{ z }}" {% if z == cfgv.timezone %}selected{% endif %}>{{ z }}</option>{% endfor %}</select><span class="hint">{{ t("All taps and reports use this zone.") }}</span></div></div></div>
+<div class="card pad" id="s-hours"><div class="card-h"><h3>{{ t("Work schedule") }}</h3></div>
+  <div class="fgrid"><div class="field"><label for="ws">{{ t("Work starts") }}</label><input class="input" type="time" id="ws" name="work_start" value="{{ cfgv.work_start }}" required></div><div class="field"><label for="we">{{ t("Work ends") }}</label><input class="input" type="time" id="we" name="work_end" value="{{ cfgv.work_end }}" required></div>
+  <div class="field"><label for="gr">{{ t("Late grace period (minutes)") }}</label><input class="input" type="number" min="0" max="240" id="gr" name="late_grace_min" value="{{ cfgv.late_grace_min }}"></div><div class="field"><label for="ab">{{ t("Mark absent after") }}</label><input class="input" type="time" id="ab" name="absent_after" value="{{ cfgv.absent_after }}"></div></div>
+  <div class="field"><span class="lbl">{{ t("Weekly off days") }}</span><div class="chips">{% for d in weekdays %}<label class="chipc"><input type="checkbox" name="weekly_off" value="{{ loop.index0 }}" {% if loop.index0 in cfgv.weekly_off %}checked{% endif %}><span>{{ t(d[:3]) }}</span></label>{% endfor %}</div></div></div>
+<div class="grid-eq" id="s-gps">
+<div class="card pad"><div class="card-h"><h3>{{ t("Location") }} · GPS</h3><span class="badge b-ok nd">{{ ic("shield-check", "i-xs") }}{{ t("Secure") }}</span></div>
+  <div class="field"><span class="lbl">{{ t("Location check mode (default for all offices)") }}</span>
+    <div class="segr">{% for k, lab in [("strict", "Strict"), ("balanced", "Balanced (recommended)"), ("lenient", "Lenient")] %}<label><input type="radio" name="location_mode" value="{{ k }}" {% if cfgv.location_mode == k %}checked{% endif %}><span>{{ t(lab) }}</span></label>{% endfor %}</div>
+    <span class="hint">{{ t("Balanced: inside the radius plus the GPS accuracy (at most one radius more), accuracy up to 500 m. Strict: inside the radius and accuracy within the limit. Lenient: the accuracy circle may overlap the zone, accuracy up to 1500 m.") }}</span>
+    <span class="hint">{{ t("Balanced lets staff check in indoors on Wi-Fi or mobile data. Weak or just-outside taps are saved with a Low accuracy flag for review.") }}</span></div>
+  <div class="field"><div class="row between"><label for="accn">{{ t("Minimum GPS accuracy") }}</label><span class="row"><input class="input mono w-n" id="accn" name="min_accuracy_m" value="{{ cfgv.min_accuracy_m }}" inputmode="numeric"><span class="unit">{{ t("m_unit") }}</span></span></div>
+    <input type="range" min="5" max="500" value="{{ [cfgv.min_accuracy_m|int, 500]|min }}" data-range="#accn" aria-label="{{ t('Minimum GPS accuracy') }}"><span class="hint">{{ t("Taps with a worse GPS reading than this are rejected.") }} {{ t("Default 150 m. A smaller value is stricter; a larger value accepts weaker indoor readings from Wi-Fi and mobile networks. Each office can override it.") }}</span></div></div>
+<div class="card pad"><div class="card-h"><h3>{{ t("GPS & anti-cheat") }}</h3></div>
+  <div class="set-row"><div class="grow"><div class="t">{{ t("Server-side location check") }}</div><div class="d">{{ t("Distance, time and replay are verified on the server - always on") }}</div></div><span class="switch on locked"></span></div>
+  <div class="set-row"><div class="grow"><div class="t">{{ t("One phone per employee") }}</div><div class="d">{{ t("Lock each login to its first device") }}</div></div><label class="sw"><input type="checkbox" name="device_binding" value="1" {% if cfgv.device_binding %}checked{% endif %} aria-label="{{ t('One phone per employee') }}"><span class="switch"></span></label></div>
+  <div class="set-row"><div class="grow"><div class="t">{{ t("Selfie with every tap") }}</div><div class="d">{{ t("Stored privately, re-encoded, only admins can view") }}</div></div><label class="sw"><input type="checkbox" name="selfie_required" value="1" {% if cfgv.selfie_required %}checked{% endif %} aria-label="{{ t('Selfie with every tap') }}"><span class="switch"></span></label></div>
+  <div class="set-row"><div class="grow"><div class="t">{{ t("Duplicate-tap cooldown (seconds)") }}</div><div class="d">{{ t("Ignore repeated taps within this time") }}</div></div><input class="input mono w-n" name="tap_cooldown_s" value="{{ cfgv.tap_cooldown_s }}" inputmode="numeric" aria-label="{{ t('Duplicate-tap cooldown (seconds)') }}"></div>
+  <div class="set-row"><div class="grow"><div class="t">{{ t("Impossible-jump speed (km/h)") }}</div><div class="d">{{ t("Taps implying faster travel are flagged for review") }}</div></div><input class="input mono w-n" name="max_speed_kmh" value="{{ cfgv.max_speed_kmh }}" inputmode="numeric" aria-label="{{ t('Impossible-jump speed (km/h)') }}"></div></div>
+</div>
+<div class="card pad lang-card" id="s-lang"><div class="card-h"><h3>{{ t("Language") }}</h3><small>{{ t("Default for new visitors; each user can switch.") }}</small></div>
+  <div class="chips">{% for code, name in langs.items() %}<label class="chipc"><input type="radio" name="language" value="{{ code }}" {% if cfgv.language == code %}checked{% endif %}><span>{{ name }}</span></label>{% endfor %}</div>
+  {% for code in langs %}<div class="lprev lprev-{{ code }}" lang="{{ code }}"{% if code == "ar" %} dir="rtl"{% endif %}><div class="fh strong">{{ tr_lang(code, "Welcome back") }}, {{ user.full_name if user and user.full_name else "Admin" }}</div><div class="t2">{{ tr_lang(code, "You are inside {name}", name="Project Office 1") }}</div></div>{% endfor %}</div>
+<div class="card pad" id="s-about"><div class="card-h"><h3>GeoAttend Pro</h3><span class="badge b-blue nd">{{ t("Version") }} {{ VERSION }}</span></div><div class="t2">{{ DEVELOPER }}</div></div>
+<button class="btn pri lg only-m" type="submit">{{ ic("check") }}{{ t("Save changes") }}</button>
+</form>
+<div class="card pad" id="s-backup"><div class="card-h"><h3>{{ t("Database Backup & Restore (JSON)") }}</h3><span class="badge b-blue nd">{{ t("Admin") }}</span></div>
+  {% if demo %}<div class="alert warn">{{ ic("lock", "i-sm") }}<div>{{ t("Backup and restore are switched off in the live demo, so visitors cannot copy or overwrite its data. They work in your own installation.") }}</div></div>{% endif %}
+  {% if restored %}<div class="alert ok" role="status">{{ ic("check-circle", "i-sm") }}<div><b>{{ t("Backup restored") }}</b><br>{% for k, lab in [("users", "Employees"), ("locations", "Locations"), ("taps", "Taps"), ("punch_requests", "Punch requests"), ("leaves", "Leave"), ("holidays", "Holidays"), ("tap_rejections", "Rejected taps"), ("audit_log", "Audit log"), ("app_settings", "Settings")] %}{{ t(lab) }}: {{ num(restored[k]) }}{% if not loop.last %} · {% endif %}{% endfor %}</div></div>
+  {% if restored.new_accounts %}<div class="alert warn">{{ ic("key", "i-sm") }}<div>{{ t("{n} restored accounts did not exist here before, so they have no known password. Open each one under Employees and reset its password.", n=num(restored.new_accounts)) }}</div></div>{% endif %}{% endif %}
+  <div class="fgrid">
+    <form method="post" action="/admin/settings/db-export"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <div class="strong">{{ t("Download backup") }}</div>
+      <p class="hint">{{ t("One file with every table. Download it daily and keep it in a safe place. Passwords and sign-in tokens are never included.") }}</p>
+      <p class="mono xs">{{ backup_name }}</p>
+      <button class="btn pri" type="submit"{% if demo %} disabled{% endif %}>{{ ic("download") }}{{ t("Download backup") }}</button></form>
+    <form method="post" action="/admin/settings/db-import" enctype="multipart/form-data" data-confirm="{{ t('Restore this backup? It replaces the current data. A safety copy of the current data is saved on the server first.') }}"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <div class="strong">{{ t("Restore from a backup") }}</div>
+      <p class="hint">{{ t("Choose a GeoAttendDB .json file (up to {n} MB). It replaces the current data; your own admin account and password stay. Everyone else signs in again. Logo and selfie pictures are not in the file.", n=num(backup_mb)) }}</p>
+      <div class="field"><input class="input" type="file" name="file" accept=".json,application/json" required aria-label="{{ t('Restore from a backup') }}"{% if demo %} disabled{% endif %}></div>
+      <button class="btn danger" type="submit"{% if demo %} disabled{% endif %}>{{ ic("upload") }}{{ t("Restore backup") }}</button></form>
+  </div></div>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ static('js/admin.js') }}" defer></script>{% endblock %}

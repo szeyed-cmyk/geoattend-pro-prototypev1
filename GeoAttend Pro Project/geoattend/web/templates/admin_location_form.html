@@ -1,0 +1,48 @@
+{% extends "_admin.html" %}
+{% block title %}{{ t("Edit location") if loc else t("Add location") }}{% endblock %}
+{% set back = "/admin/locations" %}
+{% block mtitle %}{{ t("Edit location") if loc else t("Add location") }}{% endblock %}
+{% block msub %}{{ loc.name if loc else t("Drag the pin or type coordinates") }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ static('vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>{{ t("Edit location") if loc else t("Add location") }}</h1><p>{{ t("Drag the pin on the map or type coordinates - the circle updates live.") }}</p></div>
+  <div class="acts"><a class="btn" href="/admin/locations">{{ ic("chev-l") }}{{ t("Locations") }}</a>{% if loc and user.role == 'admin' %}<form method="post" action="/admin/locations/{{ loc.id }}/delete" data-confirm="{{ t('Delete this location? If it has attendance history it will be deactivated instead.') }}"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn danger" type="submit">{{ ic("trash") }}{{ t("Delete") }}</button></form>{% endif %}</div></div>
+<div class="grid-l">
+  <div class="card only-d">
+    <div class="toolbar"><form class="search" method="get" action="/admin/locations">{{ ic("search") }}<input name="q" placeholder="{{ t('Search locations') }}" aria-label="{{ t('Search locations') }}"></form><span class="sp"></span><span class="badge b-blue nd">{{ num(all_offices|length) }} {{ t("Offices")|lower }}</span></div>
+    <div class="lpad">{% for l in all_offices %}<a class="loc-card {{ 'sel' if loc and l.id == loc.id }} {{ '' if l.is_active else 'off' }}" href="/admin/locations/{{ l.id }}"><div class="ibox {{ 'ib' if l.is_active else 'in' }}">{{ ic("map-pin") }}</div><div class="grow"><b>{{ l.name }}</b><div class="meta mono">{{ "%.6f"|format(l.lat) }}, {{ "%.6f"|format(l.lng) }}</div></div><div class="side-r"><span class="badge b-gray nd">{{ num(l.radius_m) }} {{ t("m_unit") }}</span><span class="badge {{ 'b-ok' if l.is_active else 'b-gray' }}">{{ t("Active") if l.is_active else t("Closed") }}</span></div></a>{% endfor %}</div>
+  </div>
+  <form method="post" action="{{ '/admin/locations/%d'|format(loc.id) if loc else '/admin/locations/new' }}" id="locForm" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <div class="card-h"><h3>{{ t("Location details") }}{% if loc %} · {{ loc.name }}{% endif %}</h3>{% if loc %}<span class="badge {{ 'b-ok' if loc.is_active else 'b-gray' }}">{{ t("Active") if loc.is_active else t("Closed") }}</span>{% else %}<span class="badge b-blue nd">{{ t("New") }}</span>{% endif %}</div>
+    <div class="card-b">
+      {% for e in errors %}<div class="alert bad" role="alert">{{ ic("alert", "i-sm") }}<div>{{ t(e) }}</div></div>{% endfor %}
+      <div class="fgrid"><div class="field"><label for="nm">{{ t("Location name") }}</label><div class="iw">{{ ic("building") }}<input class="input" id="nm" name="name" value="{{ v.name }}" required maxlength="120" placeholder="Project Office 1"></div></div>
+      <div class="field"><label for="addr">{{ t("Address / note (optional)") }}</label><input class="input" id="addr" name="address" value="{{ v.address }}" maxlength="200"></div></div>
+      <div class="field"><label for="paste">{{ t("Paste Google Maps coordinates") }}</label><div class="paste"><div class="iw">{{ ic("link") }}<input class="input" id="paste" name="paste" placeholder="23.7962, 90.4062 {{ t('or a Google Maps link') }}" maxlength="2000"></div><button class="btn pri" type="button" id="applyPaste" data-bad="{{ t('Enter coordinates like 23.7962, 90.4062 or a Google Maps link.') }}" data-working="{{ t('Reading link...') }}" data-failed="{{ t('Could not read that Google Maps link. In Google Maps, long-press the spot and copy the numbers instead.') }}">{{ t("Apply") }}</button></div>
+        <span class="hint" id="pasteHint">{{ t("In Google Maps, long-press the spot and copy the numbers, or copy the full link from the address bar. Shared links (maps.app.goo.gl) work too.") }}</span></div>
+      <div class="fgrid"><div class="field"><label for="lat">{{ t("Latitude") }}</label><input class="input mono" id="lat" name="lat" value="{{ '%.6f'|format(v.lat|float) }}" inputmode="decimal" required></div><div class="field"><label for="lng">{{ t("Longitude") }}</label><input class="input mono" id="lng" name="lng" value="{{ '%.6f'|format(v.lng|float) }}" inputmode="decimal" required></div></div>
+      <div id="fm" class="mapbox form"></div>
+      <div class="row mt-s wrap"><button class="btn sm" type="button" id="useMe" data-improving="{{ t('Improving location...') }}" data-improving-acc="{{ t('Improving location... (±{acc} m)') }}" data-set="{{ t('Office point set from your location (±{acc} m).') }}" data-weak="{{ t('Check the pin on the map before saving.') }}" data-denied="{{ t('Location permission is blocked') }}" data-none="{{ t('Location unavailable') }}" data-https="{{ t('HTTPS + location permission needed') }}">{{ ic("crosshair", "i-sm") }}{{ t("Use my current location") }}</button><span class="hint grow" id="useMeAcc" role="status"></span></div>
+      <div class="row between mt"><div><div class="lbl strong">{{ t("Allowed radius") }}</div><div class="radius-big"><span id="rbig">{{ v.radius }}</span><small>{{ t("m_unit") }}</small></div></div>
+        <div class="row"><input class="input mono w-n" id="rnum" name="radius" value="{{ v.radius }}" inputmode="numeric" min="10" max="2000" aria-label="{{ t('Allowed radius') }}"><span class="unit">{{ t("m_unit") }}</span></div></div>
+      <input type="range" id="rr" min="10" max="2000" step="5" value="{{ [v.radius|int, 2000]|min }}" data-range="#rnum" aria-label="{{ t('Allowed radius') }}">
+      <div class="ticks"><span>10 m</span><span>500 m</span><span>1 km</span><span>2 km</span></div>
+      <div class="chips mt-s mb">{% for r in [50, 100, 200, 300, 500, 1000, 2000] %}<button type="button" class="chip" data-r="{{ r }}">{{ r }} m</button>{% endfor %}</div>
+      <div class="fgrid"><div class="field"><label for="locmode">{{ t("Location check mode for this office") }}</label><select class="select" id="locmode" name="location_mode">
+          <option value="" {% if not v.location_mode %}selected{% endif %}>{{ t("Use company default") }}</option>
+          <option value="balanced" {% if v.location_mode == 'balanced' %}selected{% endif %}>{{ t("Balanced (recommended)") }}</option>
+          <option value="strict" {% if v.location_mode == 'strict' %}selected{% endif %}>{{ t("Strict") }}</option>
+          <option value="lenient" {% if v.location_mode == 'lenient' %}selected{% endif %}>{{ t("Lenient") }}</option></select></div>
+      <div class="field"><label for="minacc">{{ t("GPS accuracy limit for this office (optional)") }}</label><div class="row"><input class="input mono" id="minacc" name="min_accuracy" value="{{ v.min_accuracy }}" inputmode="numeric" placeholder="{{ t('Default') }}" maxlength="3"><span class="unit">{{ t("m_unit") }}</span></div><span class="hint">{{ t("Leave empty to use the company setting. 5-500 m. Raise it for offices where staff check in indoors.") }}</span></div></div>
+      <p class="hint">{{ t("Balanced: inside the radius plus the GPS accuracy (at most one radius more), accuracy up to 500 m. Strict: inside the radius and accuracy within the limit. Lenient: the accuracy circle may overlap the zone, accuracy up to 1500 m.") }}</p>
+      <div class="set-row"><div class="grow"><div class="t">{{ t("Who can check in here") }}</div><div class="d">{% if loc %}{{ num(assigned_n or 0) }} {{ t("employees can use it now") }}{% else %}{{ t("Assign employees from their profile or by import") }}{% endif %}</div></div>
+        <div class="segr"><label><input type="radio" name="access" value="all" {% if v.open_to_all %}checked{% endif %}><span>{{ t("All employees") }}</span></label><label><input type="radio" name="access" value="selected" {% if not v.open_to_all %}checked{% endif %}><span>{{ t("Assigned only") }}</span></label></div></div>
+      <div class="set-row"><div class="grow"><div class="t">{{ t("Active") }}</div><div class="d">{{ t("Inactive offices stay on the map but reject taps") }}</div></div><label class="sw"><input type="checkbox" name="is_active" value="1" {% if v.is_active %}checked{% endif %} aria-label="{{ t('Active') }}"><span class="switch"></span></label></div>
+      <div class="row mt"><a class="btn right" href="/admin/locations">{{ t("Cancel") }}</a><button class="btn pri" type="submit">{{ ic("check") }}{{ t("Save location") }}</button></div>
+    </div>
+  </form>
+</div>
+{{ json_script("form-data", data) }}
+{% endblock %}
+{% block scripts %}<script src="{{ static('vendor/leaflet/leaflet.js') }}" defer></script><script src="{{ static('js/map-admin.js') }}" defer></script>{% endblock %}

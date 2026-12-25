@@ -1,0 +1,37 @@
+{% extends "_admin.html" %}
+{% block title %}{{ t("Edit employee") if target else t("Add employee") }}{% endblock %}
+{% block mtitle %}{{ t("Edit employee") if target else t("Add employee") }}{% endblock %}
+{% block msub %}{{ target.full_name if target else t("Create a login with a default password") }}{% endblock %}
+{% block content %}
+{% if not back %}{% set back = "/admin/employees" %}{% endif %}
+<div class="ph"><div><h1>{{ t("Edit employee") if target else t("Add employee") }}</h1><p>{{ t("Employees see only their own attendance. Managers run daily work: offices, employee accounts, approvals, leave and reports. Only admins manage settings, backups, and admin or manager accounts.") }}</p></div></div>
+<form method="post" action="{{ '/admin/employees/%d/edit'|format(target.id) if target else '/admin/employees/new' }}"  autocomplete="off">
+<input type="hidden" name="csrf_token" value="{{ csrf }}">
+<div class="grid-eq">
+ <div class="card pad">
+  <div class="card-h"><h3>{{ t("Employee details") }}</h3></div>
+  {% for e in errors %}<div class="alert bad" role="alert">{{ ic("alert", "i-sm") }}<div>{{ t(e) }}</div></div>{% endfor %}
+  <div class="fgrid"><div class="field"><label for="fn">{{ t("Full name") }}</label><input class="input" id="fn" name="full_name" value="{{ v.full_name }}" required maxlength="120"></div>
+   <div class="field"><label for="code">{{ t("Employee ID") }}</label><input class="input mono" id="code" name="employee_code" value="{{ v.employee_code }}" maxlength="32"></div></div>
+  <div class="fgrid"><div class="field"><label for="un">{{ t("Username") }}</label><input class="input mono" id="un" name="username" value="{{ v.username }}" maxlength="100" autocapitalize="none" spellcheck="false" placeholder="{{ t('defaults to Employee ID') }}"><span class="hint">{{ t("Any name or text up to 100 characters. Capital and small letters count as the same.") }}</span></div>
+   <div class="field"><label for="role">{{ t("Role") }}</label>{% if user.role == 'admin' %}<select class="select" id="role" name="role">{% for r in roles %}<option value="{{ r }}" {% if r == v.role %}selected{% endif %}>{{ t(r|capitalize) }}</option>{% endfor %}</select>{% else %}<input type="hidden" name="role" value="employee"><input class="input" id="role" value="{{ t('Employee') }}" disabled><span class="hint">{{ t("Managers can add and edit employee accounts only.") }}</span>{% endif %}</div></div>
+  <div class="fgrid"><div class="field"><label for="dept">{{ t("Department") }}</label><input class="input" id="dept" name="department" value="{{ v.department }}" maxlength="80"></div>
+   <div class="field"><label for="des">{{ t("Designation") }}</label><input class="input" id="des" name="designation" value="{{ v.designation }}" maxlength="80"></div></div>
+  <div class="field{{ ' hidden' if v.role == 'admin' }}" id="apfield"><label for="ap">{{ t("Approver (approves leave & punch requests)") }}</label><select class="select" id="ap" name="approver_id"><option value="">{{ t("No approver - any admin decides") }}</option>{% for a in approvers %}<option value="{{ a.id }}"{% if v.approver == a.id|string %} selected{% endif %}>{{ a.full_name }} · {{ t(a.role|capitalize) }}</option>{% endfor %}</select><span class="hint">{{ t("Admins can always decide too, for example when the approver is away. Nobody can decide their own request.") }}</span></div>
+  <div class="field"><label for="jo">{{ t("Joining date (optional)") }}</label><input class="input" type="date" id="jo" name="joined_on" value="{{ v.joined_on }}"><span class="hint">{{ t("Days before this date are not counted as absent.") }}</span></div>
+  {% if not target %}
+    <div class="field"><label for="pw">{{ t("Default password") }}</label><div class="row"><div class="iw grow">{{ ic("key") }}<input class="input mono" id="pw" name="password" type="text" required minlength="10" maxlength="128" autocomplete="new-password"></div><button class="btn sm" type="button" data-genpw="#pw">{{ ic("refresh", "i-sm") }}{{ t("Generate") }}</button></div>
+   <span class="hint">{{ t("At least 10 characters, mixing 3 of: uppercase, lowercase, numbers, symbols.") }} {{ t("You set this password and hand it to the employee. They must replace it at first login.") }}</span></div>
+  <div class="set-row"><div class="grow"><div class="t">{{ t("Force password change at first login") }}</div><div class="d">{{ t("Always on - keeps default passwords from staying in use") }}</div></div><span class="switch on locked"></span></div>
+  {% endif %}
+ </div>
+ <div class="card pad">
+  <div class="card-h"><h3>{{ t("Offices where this employee can check in") }}</h3></div>
+  <div class="set-row"><div class="grow"><div class="t">{{ t("All offices") }}</div><div class="d">{{ t("Can tap at any active location (good for field staff)") }}</div></div><label class="sw"><input type="checkbox" name="all_locations" value="1" {% if v.all_locations %}checked{% endif %} aria-label="{{ t('All offices') }}"><span class="switch"></span></label></div>
+  <div class="row wrap">{% for l in locs %}<label class="chipc"><input type="checkbox" name="locations" value="{{ l.id }}" {% if l.id in v.location_ids %}checked{% endif %}><span>{{ l.name }}{% if not l.is_active %} ({{ t("closed") }}){% endif %}{% if l.open_to_all %} · {{ t("open to all") }}{% endif %}</span></label>{% else %}<p class="muted sm">{{ t("No locations yet. Add your first office.") }}</p>{% endfor %}</div>
+  <div class="row mt"><a class="btn block" href="/{{ back|relpath }}">{{ t("Cancel") }}</a><button class="btn pri block" type="submit">{{ ic("check") }}{{ t("Save employee") }}</button></div>
+ </div>
+</div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ static('js/admin.js') }}" defer></script>{% endblock %}

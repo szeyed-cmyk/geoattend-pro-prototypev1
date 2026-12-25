@@ -1,0 +1,12 @@
+{% extends "_admin.html" %}
+{% from "_leave.html" import leave_form, own_requests with context %}
+{% block title %}{{ t("My leave") }}{% endblock %}
+{% block mtitle %}{{ t("My leave") }}{% endblock %}
+{% block msub %}{{ t("Apply for your own leave and follow the answer") }}{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>{{ t("My leave") }}</h1><p>{{ t("Apply for your own leave and follow the answer") }}</p></div></div>
+<div class="grid-eq">
+  <div class="card pad"><div class="card-h mb"><h3>{{ t("Apply for leave") }}</h3></div>{{ leave_form(user, action, types, form, error, today, min_date, max_date, max_back) }}</div>
+  <div class="card pad" id="mine"><div class="card-h mb"><h3>{{ t("My leave requests") }}</h3></div>{{ own_requests(reqs, action) }}</div>
+</div>
+{% endblock %}

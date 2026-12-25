@@ -1,0 +1,34 @@
+{# 1.4.0: the leave form and the own requests, shared by the employee app and "My leave" of managers #}
+{% macro approver_line(user) -%}
+<div class="kv approver-line">{{ ic("user-check") }}<span class="k">{{ t("Approver") }}</span><span class="v">{% if user.approver %}{{ user.approver.full_name }} <span class="badge {{ 'b-blue' if user.approver.role == 'admin' else 'b-vio' }} nd">{{ t(user.approver.role|capitalize) }}</span>{% else %}{{ t("Any admin") }}{% endif %}</span></div>
+{%- endmacro %}
+
+{% macro leave_form(user, action, types, form, error, today, min_date, max_date, max_back) -%}
+<form method="post" action="/{{ action|relpath }}" id="lrform"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+  {% if error %}<div class="alert bad" role="alert">{{ ic("alert", "i-sm") }}<div>{{ t(error, days=num(max_back)) }}</div></div>{% endif %}
+  <p class="hint">{{ t("Your request goes to your approver. It counts only after approval.") }}</p>
+  {{ approver_line(user) }}
+  <div class="field mt"><label for="lt">{{ t("Leave type") }}</label><select class="select" id="lt" name="leave_type" required>{% for k in types %}<option value="{{ k }}"{% if form.leave_type == k %} selected{% endif %}>{{ t(k) }}</option>{% endfor %}</select></div>
+  <div class="fgrid">
+    <div class="field"><label for="ld1">{{ t("Start date") }}</label><input class="input" type="date" id="ld1" name="start_date" value="{{ form.start_date or today }}" min="{{ min_date }}" max="{{ max_date }}" required></div>
+    <div class="field"><label for="ld2">{{ t("End date") }}</label><input class="input" type="date" id="ld2" name="end_date" value="{{ form.end_date or today }}" min="{{ min_date }}" max="{{ max_date }}" required></div>
+  </div>
+  <div class="field"><label for="lrs">{{ t("Reason") }}</label><textarea class="input" id="lrs" name="reason" maxlength="500" required placeholder="{{ t('Why do you need leave?') }}">{{ form.reason or '' }}</textarea></div>
+  <button class="btn pri lg block" type="submit">{{ t("Send request") }}{{ ic("arrow-r") }}</button>
+</form>
+{%- endmacro %}
+
+{% macro status_pill(s) -%}
+<span class="badge {{ {'pending': 'b-warn', 'approved': 'b-ok', 'rejected': 'b-bad'}.get(s, 'b-gray') }}">{{ t(s|capitalize) }}</span>
+{%- endmacro %}
+
+{% macro own_requests(reqs, action) -%}
+{% for r in reqs %}
+<div class="req lreq"><div class="dbox"><b>{{ num(r.start_date.day) }}</b><span>{{ t(r.start_date.strftime('%b')) }}</span></div>
+  <div class="tx"><b>{{ t(r.leave_type) }} · {{ t("{n} day(s)", n=num(r.days)) }}</b><small>{{ fdate(r.start_date, "short") }}{% if r.days > 1 %} - {{ fdate(r.end_date, "short") }}{% endif %}</small><small>{{ r.reason }}</small>
+    <small>{% if r.reviewer %}{{ t(r.status|capitalize) }} {{ t("by") }} {{ r.reviewer.full_name }}{% else %}{{ t("Approver") }}: {{ r.assigned.full_name if r.assigned else t("Any admin") }}{% endif %}</small>{% if r.review_note %}<small>{{ t("Note") }}: {{ r.review_note }}</small>{% endif %}</div>
+  <div class="en">{{ status_pill(r.status) }}{% if r.status == 'pending' %}<form method="post" action="/{{ action|relpath }}/{{ r.id }}/cancel" data-confirm="{{ t('Are you sure?') }}"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn sm" type="submit">{{ t("Cancel request") }}</button></form>{% endif %}</div></div>
+{% else %}
+<div class="emptybox">{{ ic("plane") }}<div>{{ t("No leave requests yet.") }}</div></div>
+{% endfor %}
+{%- endmacro %}

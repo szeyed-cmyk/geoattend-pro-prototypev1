@@ -1,0 +1,49 @@
+{% extends "_emp.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}{{ t("My Attendance") }}{% endblock %}
+{% block hero %}<div class="tx"><small>{{ user.full_name }}{% if user.employee_code %} · {{ user.employee_code }}{% endif %}</small><h1>{{ t("My Attendance") }}</h1></div>{% endblock %}
+{% block content %}
+<div class="egrid">
+<div class="ecol">
+  <div class="mcard">
+    <div class="calnav"><a href="/app/attendance?month={{ prev_m }}" aria-label="{{ t('Previous') }}" class="iconbtn s">{{ ic("chev-l", "i-sm") }}</a><b>{{ fdate(month_start, "month") }}</b>{% if next_m %}<a href="/app/attendance?month={{ next_m }}" aria-label="{{ t('Next') }}" class="iconbtn s">{{ ic("chev-r", "i-sm") }}</a>{% else %}<i></i>{% endif %}</div>
+    <div class="cal">{% for d in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] %}<div class="h">{{ t(d) }}</div>{% endfor %}{% for _ in range(lead) %}<div></div>{% endfor %}
+      {% for c in cal %}<div class="d {{ {'on_time': 'ok', 'late': 'lt', 'absent': 'ab', 'leave': 'lv', 'off': 'off', 'holiday': 'hd'}.get(c.status, 'fu') }}{{ ' td' if c.day == today }}" title="{{ fdate(c.day, 'short') }}">{{ num(c.day.day) }}</div>{% endfor %}</div>
+    <div class="legend"><span><i class="k-ok"></i>{{ t("On time") }}</span><span><i class="k-warn"></i>{{ t("Late") }}</span><span><i class="k-bad"></i>{{ t("Absent") }}</span><span><i class="k-vio"></i>{{ t("Leave") }}</span><span><i class="k-off"></i>{{ t("Off") }}</span></div>
+  </div>
+  <div class="stats4">
+    <div><b class="v-ok">{{ num((summary.get('on_time', 0) + summary.get('late', 0))|int) }}</b><small>{{ t("Present") }}</small></div>
+    <div><b class="v-warn">{{ num(summary.get('late', 0)|int) }}</b><small>{{ t("Late") }}</small></div>
+    <div><b class="v-bad">{{ num(summary.get('absent', 0)|int) }}</b><small>{{ t("Absent") }}</small></div>
+    <div><b class="v-brand">{{ num(summary.get('rate', 0)|int) }}%</b><small>{{ t("Attendance") }}</small></div>
+  </div>
+  <div class="stats4">
+    <div><b>{{ num((summary.get('on_time', 0) + summary.get('late', 0) + summary.get('absent', 0) + summary.get('leave', 0))|int) }}</b><small>{{ t("Working days") }}</small></div>
+    <div><b>{{ num(summary.get('on_time', 0)|int) }}</b><small>{{ t("On time") }}</small></div>
+    <div><b>{{ num(summary.get('leave', 0)|int) }}</b><small>{{ t("Leave") }}</small></div>
+    <div><b>{{ num(summary.get('hours', 0)|round|int) }}{{ t("h") }}</b><small>{{ t("Hours") }}</small></div>
+  </div>
+  <div class="row two"><a class="btn pri lg" href="/app/leave-requests">{{ ic("plane") }}{{ t("Apply for leave") }}</a><a class="btn lg" href="/app/punch-requests">{{ ic("clock") }}{{ t("Forgot to punch?") }}</a></div>
+</div>
+<div class="ecol">
+  <div class="mcard pad"><div class="mh"><span>{{ t("Today") }} · {{ fdate(today, "short") }}</span>{{ status_badge(today_res.status if today_res else 'off', t) }}</div>
+    {% for tp, lt in today_taps %}{% set is_first = loop.first %}{% set is_last = loop.last and not loop.first %}
+    <div class="req"><div class="ibox {{ 'ig' if is_first else ('iv' if is_last else 'ib') }}">{{ ic("log-in" if is_first else ("log-out" if is_last else "fingerprint")) }}</div><div class="tx"><b>{{ hm(lt) }} {{ ap(lt) }}</b><small>{{ t("Check-in") if is_first else (t("Check-out") if is_last else t("Tap")) }} · {{ tp.location.name if tp.location else "-" }}{% if tp.simulated %} · {{ t("simulated") }}{% endif %}</small></div>{% if is_first %}<span class="badge b-ok nd">{{ t("First tap") }}</span>{% elif is_last %}<span class="badge b-vio nd">{{ t("Last tap") }}</span>{% endif %}</div>
+    {% else %}
+    <div class="emptybox">{{ ic("fingerprint") }}<div>{{ t("No taps yet today.") }}</div><a class="btn sm pri" href="/app">{{ t("Go to check-in") }}</a></div>
+    {% endfor %}
+    {% if today_taps %}<div class="xs muted mt-s">{{ num(today_taps|length) }} {{ t("taps") }}{% if today_res and today_res.hours %} · {{ t("total") }} {{ dur(today_res.hours) }}{% endif %} · {{ t("Last tap = check-out") }}</div>{% endif %}
+  </div>
+  <div class="mcard pad"><div class="mh">{{ t("History") }}</div>
+    <div class="pills">{% for key, label in [("all", "All"), ("on_time", "On time"), ("late", "Late"), ("absent", "Absent"), ("leave", "Leave")] %}<a class="chip {{ 'on' if f == key }}" href="/app/attendance?month={{ cur_m }}&amp;f={{ key }}">{{ t(label) }}</a>{% endfor %}</div>
+    {% for d in days %}{% set quiet = d.status in ("off", "holiday") and not d.count %}
+    <div class="req"><div class="dbox {{ 'wk' if quiet }}"><b>{{ num(d.day.day) }}</b><span>{{ t(d.day.strftime('%a')) }}</span></div><div class="tx">
+      {% if quiet %}<small>{{ d.note if d.status == 'holiday' else t("Weekly off") }}</small>
+      {% elif d.status == "leave" %}<b>{{ t(d.note) }} {{ t("leave") }}</b><small>{{ t("Approved by admin") }}</small>
+      {% elif not d.count %}<b class="muted">--:-- → --:--</b><small>{{ t("No taps recorded") }}</small>
+      {% else %}<b>{{ hm(d.first_local, False) }} → {{ hm(d.last_local, False) if d.count > 1 else "--:--" }}</b><small>{{ num(d.count) }} {{ t("taps") }}{% if d.hours %} · {{ dur(d.hours) }}{% endif %}{% if d.late_min %} · {{ num(d.late_min) }} {{ t("min late") }}{% endif %}</small>{% endif %}</div>{{ status_badge(d.status, t) }}</div>
+    {% else %}<div class="emptybox">{{ ic("calendar") }}<div>{{ t("Nothing to show for this filter.") }}</div></div>{% endfor %}
+  </div>
+</div>
+</div>
+{% endblock %}

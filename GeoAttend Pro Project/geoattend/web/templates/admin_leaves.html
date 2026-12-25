@@ -1,0 +1,57 @@
+{% extends "_admin.html" %}
+{% from "_leave.html" import status_pill with context %}
+{% block title %}{{ t("Leave & holidays") }}{% endblock %}
+{% block mtitle %}{{ t("Leave & holidays") }}{% endblock %}
+{% block msub %}{{ t("Days on leave or holiday are never counted as absent") }}{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>{{ t("Leave & holidays") }}</h1><p>{{ t("Days on leave or holiday are never counted as absent") }}</p></div>
+  <div class="acts"><a class="btn" href="#hd">{{ ic("calendar") }}{{ t("Add holiday") }}</a><a class="btn pri" href="#lu">{{ ic("plus") }}{{ t("Record leave") }}</a></div></div>
+<div class="card mb" id="requests">
+  <div class="card-h mb-s"><h3>{{ t("Leave requests") }}{% if req_counts.pending %} <span class="badge b-warn">{{ num(req_counts.pending) }} {{ t("Pending") }}</span>{% endif %}</h3></div>
+  <div class="toolbar"><div class="tabs">{% for key, label in [("pending", "Pending"), ("approved", "Approved"), ("rejected", "Rejected")] %}<a class="{{ 'on' if status == key }}" href="/admin/leaves?status={{ key }}#requests">{{ t(label) }} <span class="cnt">{{ num(req_counts[key]) }}</span></a>{% endfor %}</div></div>
+  <div class="card-b">
+  {% for r, dlt in reqs %}
+  <div class="preq">
+    <div class="av a{{ (r.user_id % 6) + 1 }}">{{ r.user.initials }}</div>
+    <div><a class="plain-l" href="/admin/employees/{{ r.user_id }}">{{ r.user.full_name }}</a> <span class="badge {{ 'b-vio' if r.user.role == 'manager' else 'b-gray' }} nd">{{ t(r.user.role|capitalize) }}</span>
+      <div class="meta"><span class="badge b-vio nd">{{ t(r.leave_type) }}</span>{{ fdate(r.start_date, "short") }}{% if r.days > 1 %} - {{ fdate(r.end_date, "short") }}{% endif %} · {{ t("{n} day(s)", n=num(r.days)) }}</div></div>
+    <div><div class="off">{{ ic("user-check", "i-sm") }}{{ t("Approver") }}: <b>{{ r.assigned.full_name if r.assigned else t("Any admin") }}</b></div><div class="wrap-ok">“{{ r.reason }}”</div>
+      {% if r.status != 'pending' %}<div class="xs muted">{{ t(r.status|capitalize) }}{% if r.reviewer %} {{ t("by") }} {{ r.reviewer.full_name }}{% endif %}{% if dlt %} · {{ fdate(dlt.date(), "short") }} {{ hm(dlt) }} {{ ap(dlt) }}{% endif %}{% if r.review_note %} · {{ t("Note") }}: {{ r.review_note }}{% endif %}</div>{% endif %}</div>
+    {% if r.status == 'pending' %}
+    <form method="post" action="/admin/leave-requests/{{ r.id }}/approve"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <input class="input" name="note" maxlength="300" placeholder="{{ t('Note (optional)') }}" aria-label="{{ t('Note (optional)') }}">
+      <button class="btn ok" type="submit" formaction="/admin/leave-requests/{{ r.id }}/approve">{{ ic("check", "i-sm") }}{{ t("Approve") }}</button>
+      <button class="btn danger" type="submit" formaction="/admin/leave-requests/{{ r.id }}/reject">{{ ic("x", "i-sm") }}{{ t("Reject") }}</button></form>
+    {% else %}{{ status_pill(r.status) }}{% endif %}
+  </div>
+  {% else %}
+  <div class="emptybox">{{ ic("plane") }}<div>{{ t("No leave requests here.") }}</div></div>
+  {% endfor %}
+  <div class="foot-note">{{ ic("info", "i-sm") }}{{ t("Approved leave is recorded at once and shows in attendance and reports.") }}</div>
+  </div>
+</div>
+<div class="grid-w lv">
+  <div class="card"><div class="card-h mb"><h3>{{ t("Recent and upcoming leave") }}</h3><span class="badge b-blue nd">{{ num(rows|length) }}</span></div>
+    <div class="tablewrap"><table class="tb tight"><thead><tr><th>{{ t("Employee") }}</th><th>{{ t("Type") }}</th><th>{{ t("From") }}</th><th>{{ t("To") }}</th><th>{{ t("Note") }}</th><th></th></tr></thead><tbody>
+    {% for lv in rows %}<tr><td><a class="who" href="/admin/employees/{{ lv.user_id }}"><div class="av sm a{{ (lv.user_id % 6) + 1 }}">{{ lv.user.initials }}</div><b>{{ lv.user.full_name }}</b></a></td><td><span class="badge b-vio nd">{{ t(lv.kind) }}</span></td><td>{{ fdate(lv.start_date, "short") }}</td><td>{{ fdate(lv.end_date, "short") }}</td><td class="wrap-ok sec">{{ lv.note }}</td><td class="acts-c">{% if user.role == 'admin' or lv.user.role == 'employee' %}<div class="row"><a class="iconbtn s" href="/admin/leaves?edit_leave={{ lv.id }}#lform" aria-label="{{ t('Edit leave') }}">{{ ic("pencil", "i-sm") }}</a><form method="post" action="/admin/leaves/{{ lv.id }}/delete" data-confirm="{{ t('Are you sure?') }}"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="iconbtn s" type="submit" aria-label="{{ t('Delete') }}">{{ ic("trash", "i-sm") }}</button></form></div>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="6"><div class="emptybox">{{ ic("plane") }}<div>{{ t("No leave recorded.") }}</div></div></td></tr>{% endfor %}
+    </tbody></table></div></div>
+  <div class="stack">
+    <form class="card pad" id="lform" method="post" action="/admin/leaves{% if lv_edit %}/{{ lv_edit.id }}{% endif %}"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <div class="card-h"><h3>{{ t("Edit leave") if lv_edit else t("Record leave") }}</h3></div>
+      <div class="field"><label for="lu">{{ t("Employee") }}</label>{% if lv_edit %}<input class="input" id="lu" value="{{ lv_edit.user.full_name }}" disabled>{% else %}<select class="select" id="lu" name="user_id" required>{% for id, name, code in emps %}<option value="{{ id }}">{{ name }}{% if code %} · {{ code }}{% endif %}</option>{% endfor %}</select>{% endif %}</div>
+      <div class="fgrid"><div class="field"><label for="ls">{{ t("From") }}</label><input class="input" type="date" id="ls" name="start_date" value="{{ lv_edit.start_date if lv_edit else today }}" required></div><div class="field"><label for="le">{{ t("To") }}</label><input class="input" type="date" id="le" name="end_date" value="{{ lv_edit.end_date if lv_edit else today }}" required></div>
+      <div class="field"><label for="lk">{{ t("Type") }}</label><select class="select" id="lk" name="kind">{% for k in kinds %}<option value="{{ k }}"{% if lv_edit and lv_edit.kind == k %} selected{% endif %}>{{ t(k) }}</option>{% endfor %}</select></div><div class="field"><label for="ln">{{ t("Note") }}</label><input class="input" id="ln" name="note" maxlength="200" value="{{ lv_edit.note if lv_edit else '' }}"></div></div>
+      {% if lv_edit %}<div class="row"><button class="btn pri" type="submit">{{ ic("check") }}{{ t("Save changes") }}</button><a class="btn" href="/admin/leaves">{{ t("Cancel") }}</a></div>{% else %}<button class="btn pri block" type="submit">{{ ic("plus") }}{{ t("Add leave") }}</button>{% endif %}
+    </form>
+    <div class="card pad"><div class="card-h"><h3>{{ t("Holidays") }}</h3></div>
+      {% for h in hols %}<div class="lrow"><div class="ibox {{ 'ir' if h.day >= today else 'in' }}">{{ ic("flag") }}</div><div class="grow"><b>{{ h.name }}</b><div class="xs muted">{{ fdate(h.day, "short") }} {{ num(h.day.year) }}</div></div>
+      <a class="iconbtn s" href="/admin/leaves?edit_holiday={{ h.id }}#hform" aria-label="{{ t('Edit holiday') }}">{{ ic("pencil", "i-sm") }}</a><form method="post" action="/admin/holidays/{{ h.id }}/delete" data-confirm="{{ t('Are you sure?') }}"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="iconbtn s" type="submit" aria-label="{{ t('Delete') }}">{{ ic("trash", "i-sm") }}</button></form></div>
+      {% else %}<p class="muted sm">{{ t("No holidays added.") }}</p>{% endfor %}
+      <form method="post" id="hform" action="/admin/holidays{% if hol_edit %}/{{ hol_edit.id }}{% endif %}" class="mt"><input type="hidden" name="csrf_token" value="{{ csrf }}"><div class="sec-t">{{ t("Edit holiday") if hol_edit else t("Add public holiday") }}</div>
+        <div class="fgrid"><div class="field"><label for="hd">{{ t("Date") }}</label><input class="input" type="date" id="hd" name="day" value="{{ hol_edit.day if hol_edit else '' }}" required></div><div class="field"><label for="hn">{{ t("Name") }}</label><input class="input" id="hn" name="name" maxlength="120" value="{{ hol_edit.name if hol_edit else '' }}" required></div></div>
+        {% if hol_edit %}<div class="row"><button class="btn pri sm" type="submit">{{ ic("check") }}{{ t("Save changes") }}</button><a class="btn sm" href="/admin/leaves">{{ t("Cancel") }}</a></div>{% else %}<button class="btn pri sm" type="submit">{{ ic("plus") }}{{ t("Add holiday") }}</button>{% endif %}</form>
+    </div>
+  </div>
+</div>
+{% endblock %}

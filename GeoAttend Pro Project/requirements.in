@@ -1,0 +1,13 @@
+# GeoAttend Pro - runtime dependencies (top level, pinned). Developer: Syed Abue Tayeb Al-Zeyed
+# The fully pinned, hash-checked set is requirements.lock (use: pip install --require-hashes -r requirements.lock).
+fastapi==0.168.0
+uvicorn==0.56.0
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.10
+jinja2==3.1.6
+python-multipart==0.0.34
+itsdangerous==2.2.0
+argon2-cffi==25.1.0
+pillow==13.0.0
+openpyxl==3.1.5
+tzdata==2026.6

@@ -1,0 +1,54 @@
+{% extends "_admin.html" %}
+{% from "_macros.html" import status_badge, avatar %}
+{% block title %}{{ target.full_name }}{% endblock %}
+{% block mtitle %}{{ target.full_name }}{% endblock %}
+{% block msub %}{{ target.employee_code or target.username }} · {{ t(target.role|capitalize) }}{% endblock %}
+{% block content %}
+{% set can_edit = user.role == 'admin' or target.role == 'employee' %}
+<div class="ph"><div class="row">{{ avatar(target, "lg") }}<div><h1>{{ target.full_name }}</h1><p>{{ target.designation or t(target.role|capitalize) }} · {{ target.department or "-" }} · {{ target.employee_code or target.username }}</p></div></div>
+ <div class="acts">{% if can_edit %}<a class="btn" href="/admin/employees/{{ target.id }}/edit">{{ ic("pencil") }}{{ t("Edit") }}</a>{% endif %}{% if target.role == 'employee' %}<a class="btn pri" href="/admin/reports?type=employee&amp;employee={{ (target.employee_code or target.username)|urlencode }}&amp;start={{ month_start }}&amp;end={{ month_start.replace(day=28) }}&amp;run=1">{{ ic("sheet") }}{{ t("Report") }}</a>{% endif %}</div></div>
+<div class="grid-ev">
+ <div class="stack">
+  <div class="card pad">
+   <div class="card-h"><h3>{{ t("Account") }}</h3><span class="right">{% if target.is_active %}<span class="badge b-ok">{{ t("Active") }}</span>{% else %}<span class="badge b-gray">{{ t("Inactive") }}</span>{% endif %}{% if target.is_demo %} <span class="badge b-warn">{{ t("Demo") }}</span>{% endif %}</span></div>
+   <div class="kv">{{ ic("user") }}<span class="k">{{ t("Username") }}</span><span class="v mono">{{ target.username }}</span></div>
+   <div class="kv">{{ ic("map-pin") }}<span class="k">{{ t("Assigned offices") }}</span><span class="v">{% if target.all_locations %}{{ t("All offices") }}{% else %}{{ target.locations|map(attribute='name')|join(', ') or '-' }}{% endif %}</span></div>
+   {% if target.role != 'admin' %}<div class="kv">{{ ic("user-check") }}<span class="k">{{ t("Approver") }}</span><span class="v">{% if target.approver %}<a class="link-a" href="/admin/employees/{{ target.approver.id }}">{{ target.approver.full_name }}</a> · {{ t(target.approver.role|capitalize) }}{% else %}{{ t("Any admin") }}{% endif %}</span></div>{% endif %}
+   <div class="kv">{{ ic("key") }}<span class="k">{{ t("Password") }}</span><span class="v">{{ t("Change pending") if target.must_change_password else t("Set by user") }}</span></div>
+   <div class="kv">{{ ic("smartphone") }}<span class="k">{{ t("Bound device") }}</span><span class="v">{{ fdate(target.device_bound_at.date(), "short") if target.device_hash and target.device_bound_at else t("None") }}</span></div>
+   <div class="kv">{{ ic("log-in") }}<span class="k">{{ t("Active sessions") }}</span><span class="v">{{ num(sessions_n) }}</span></div>
+   <div class="kv">{{ ic("lock") }}<span class="k">{{ t("Login lock") }}</span><span class="v">{{ t("Locked") if locked else t("No") }}</span></div>
+   {% if can_edit and not target.is_demo %}
+      <form method="post" action="/admin/employees/{{ target.id }}/reset-password" class="field" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <label for="rpw">{{ t("Reset to a new default password") }}</label>
+    <div class="row"><div class="iw grow">{{ ic("key") }}<input class="input mono" id="rpw" name="password" type="text" minlength="10" maxlength="128" required autocomplete="new-password"></div><button class="btn sm" type="button" data-genpw="#rpw">{{ ic("refresh", "i-sm") }}</button><button class="btn pri sm" type="submit">{{ t("Reset") }}</button></div>
+    <span class="hint">{{ t("At least 10 characters, mixing 3 of: uppercase, lowercase, numbers, symbols.") }} {{ t("Signs the user out everywhere and forces a password change.") }}</span>
+   </form>
+   <div class="actions-row">
+    {% if target.device_hash %}<form method="post" action="/admin/employees/{{ target.id }}/reset-device"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn sm" type="submit">{{ ic("smartphone", "i-sm") }}{{ t("Reset device") }}</button></form>{% endif %}
+    {% if locked %}<form method="post" action="/admin/employees/{{ target.id }}/unlock"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn sm" type="submit">{{ ic("unlock", "i-sm") }}{{ t("Unlock") }}</button></form>{% endif %}
+    {% if target.id != user.id %}
+    <form method="post" action="/admin/employees/{{ target.id }}/logout-all"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn sm" type="submit">{{ ic("log-out", "i-sm") }}{{ t("Sign out everywhere") }}</button></form>
+    <form method="post" action="/admin/employees/{{ target.id }}/toggle" data-confirm="{{ t('Are you sure?') }}"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn danger sm" type="submit">{{ ic("user-x" if target.is_active else "user-check", "i-sm") }}{{ t("Deactivate") if target.is_active else t("Activate") }}</button></form>
+    {% endif %}
+   </div>
+   {% endif %}
+  </div>
+  <div class="card pad"><div class="card-h"><h3>{{ t("Recent taps") }}</h3></div>
+   {% for tp, lt in taps %}<div class="lrow"><div class="ibox {{ 'ir' if tp.flagged else 'ib' }}">{{ ic("fingerprint") }}</div><div class="grow"><div class="strong">{{ tp.location.name if tp.location else "-" }}{% if tp.simulated %} <span class="badge b-warn">{{ t("simulated") }}</span>{% endif %}{% if tp.flagged %} <span class="badge b-bad" title="{{ tp.flag_reason }}">{{ t("flagged") }}</span>{% endif %}</div><div class="xs muted">{{ dist(tp.distance_m) }} · ±{{ dist(tp.accuracy) }}</div></div><div class="xs sec end">{{ fdate(lt.date(), "short") }}<br>{{ hm(lt) }} {{ ap(lt) }}</div>{% if tp.selfie_path %}<a href="/admin/selfie/{{ tp.id }}" target="_blank" rel="noopener">{{ ic("camera", "i-sm") }}</a>{% endif %}</div>
+   {% else %}<p class="muted sm">{{ t("No taps yet.") }}</p>{% endfor %}
+   {% if rejs %}<div class="sec-t">{{ t("Rejected attempts") }}</div>{% for r, lt in rejs %}<div class="row between xs rejrow"><span class="badge b-bad">{{ r.reason }}</span><span class="muted">{{ r.detail }}</span><span>{{ fdate(lt.date(), "short") }} {{ hm(lt) }}</span></div>{% endfor %}{% endif %}
+  </div>
+ </div>
+ <div class="card pad">
+  <div class="card-h"><h3>{{ fdate(month_start, "month") }}</h3><span class="right row"><a class="iconbtn s" href="?month={{ prev_m }}" aria-label="{{ t('Previous') }}">{{ ic("chev-l", "i-sm") }}</a>{% if next_m %}<a class="iconbtn s" href="?month={{ next_m }}" aria-label="{{ t('Next') }}">{{ ic("chev-r", "i-sm") }}</a>{% endif %}</span></div>
+  <div class="kpi-inline"><span><b>{{ num(summary.get('present', 0)|int) }}</b> {{ t("Present") }}</span><span><b>{{ num(summary.get('late', 0)|int) }}</b> {{ t("Late") }}</span><span><b>{{ num(summary.get('absent', 0)|int) }}</b> {{ t("Absent") }}</span><span><b>{{ num(summary.get('leave', 0)|int) }}</b> {{ t("Leave") }}</span><span><b>{{ dur(summary.get('hours', 0)) }}</b> {{ t("Hours") }}</span></div>
+  <div class="tablewrap"><table class="tb"><thead><tr><th>{{ t("Date") }}</th><th>{{ t("Status") }}</th><th>{{ t("First in") }}</th><th>{{ t("Last out") }}</th><th class="num">{{ t("Hours") }}</th><th class="num">{{ t("Taps") }}</th></tr></thead><tbody>
+  {% for d in days %}{% if d.status not in ('future', 'not_joined') %}<tr><td>{{ fdate(d.day, "short") }}</td><td>{{ status_badge(d.status, t) }}</td><td class="mono">{{ hm(d.first_local, False) if d.first_local else "-" }}</td><td class="mono">{{ hm(d.last_local, False) if d.count > 1 else "-" }}</td><td class="num">{{ dur(d.hours) if d.hours else "-" }}</td><td class="num">{{ num(d.count) }}</td></tr>{% endif %}
+  {% else %}<tr><td colspan="6" class="muted">{{ t("No data for this month.") }}</td></tr>{% endfor %}
+  </tbody></table></div>
+ </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ static('js/admin.js') }}" defer></script>{% endblock %}

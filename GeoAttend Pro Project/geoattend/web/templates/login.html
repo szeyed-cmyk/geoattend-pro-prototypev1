@@ -1,0 +1,29 @@
+{% extends "_auth.html" %}
+{% block title %}{{ t("Sign in") }}{% endblock %}
+{% block box %}
+<h1>{{ t("Welcome back") }}</h1>
+<div class="sub">{{ t("Use the username and password your admin gave you.") }}</div>
+{% if error %}<div class="alert bad" role="alert">{{ ic("alert", "i-sm") }}<div>{{ t(error) }}</div></div>{% endif %}
+<form method="post" action="/login" autocomplete="on" id="loginForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <input type="hidden" name="next" value="{{ next or '' }}">
+  <div class="field"><label for="u">{{ t("Username or employee ID") }}</label><div class="iw">{{ ic("user") }}<input class="input" id="u" name="username" value="{{ username or '' }}" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="100"></div></div>
+  <div class="field"><label for="p">{{ t("Password") }}</label><div class="iw">{{ ic("lock") }}<input class="input" id="p" type="password" name="password" autocomplete="current-password" required maxlength="256"><button class="eye" type="button" data-eye="#p" aria-label="{{ t('Show password') }}">{{ ic("eye") }}</button></div>
+    <span class="hint">{{ t("First login? Use the temporary password from your admin - you'll be asked to change it.") }}</span></div>
+  {{ remember_me(t, num(settings.remember_me_days), "rm", remember) }}
+  <button class="btn pri lg block" type="submit">{{ ic("log-in") }}{{ t("Sign in") }}</button>
+</form>
+{% if demo %}
+<div class="divider">{{ t("Demo mode · one-click logins") }}</div>
+<form method="post" action="/demo/login/employee" id="demoForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <div class="roles">
+    {% for role, icn, label in [("employee", "smartphone", "Employee"), ("manager", "users", "Manager"), ("admin", "shield-check", "Admin")] %}
+    <button type="submit" formaction="/demo/login/{{ role }}">{{ ic(icn) }}{{ t(label) }}</button>
+    {% endfor %}
+  </div>
+  {{ remember_me(t, num(settings.remember_me_days), "rmd") }}
+</form>
+<p class="hint">{{ t("Demo password is set by the server environment and is never shown.") }}</p>
+{% endif %}
+{% endblock %}

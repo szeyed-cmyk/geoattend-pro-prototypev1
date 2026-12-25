@@ -1,0 +1,23 @@
+{% extends "_admin.html" %}
+{% from "_macros.html" import lang_switch with context %}
+{% block title %}{{ t("More") }}{% endblock %}
+{% block mtitle %}{{ t("More") }}{% endblock %}
+{% block msub %}{{ cfg.company_name }}{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>{{ t("More") }}</h1><p>{{ cfg.company_name }}</p></div></div>
+<div class="card">
+    <a class="set-row" href="/admin/leaves"><span class="ibox in">{{ ic("plane") }}</span><div class="grow"><div class="t">{{ t("Leave & holidays") }}{% if nav_counts and nav_counts.lr %} <span class="badge b-warn">{{ num(nav_counts.lr) }}</span>{% endif %}</div><div class="d">{{ t("Leave requests") }} · {{ t("Record leave and public holidays") }}</div></div>{{ ic("chev-r", "muted") }}</a>
+  {% if user.role == 'manager' %}<a class="set-row" href="/admin/my-leave"><span class="ibox in">{{ ic("calendar") }}</span><div class="grow"><div class="t">{{ t("My leave") }}</div><div class="d">{{ t("Apply for your own leave and follow the answer") }}</div></div>{{ ic("chev-r", "muted") }}</a>{% endif %}
+  <a class="set-row" href="/admin/punch-requests"><span class="ibox in">{{ ic("clock") }}</span><div class="grow"><div class="t">{{ t("Punch requests") }}{% if nav_counts and nav_counts.pr %} <span class="badge b-warn">{{ num(nav_counts.pr) }}</span>{% endif %}</div><div class="d">{{ t("Missed check-ins and check-outs sent by employees") }}</div></div>{{ ic("chev-r", "muted") }}</a>
+  <a class="set-row" href="/admin/rejections"><span class="ibox in">{{ ic("flag") }}</span><div class="grow"><div class="t">{{ t("Rejected taps") }}</div><div class="d">{{ t("Outside zone, weak GPS, replay attempts, flagged jumps") }}</div></div>{{ ic("chev-r", "muted") }}</a>
+  {% if user.role == 'admin' %}
+  <a class="set-row" href="/admin/import"><span class="ibox in">{{ ic("upload") }}</span><div class="grow"><div class="t">{{ t("Bulk import") }}</div><div class="d">CSV / Excel</div></div>{{ ic("chev-r", "muted") }}</a>
+  <a class="set-row" href="/admin/audit"><span class="ibox in">{{ ic("shield-check") }}</span><div class="grow"><div class="t">{{ t("Audit log") }}</div><div class="d">{{ t("Every admin action") }}</div></div>{{ ic("chev-r", "muted") }}</a>
+  <a class="set-row" href="/admin/settings"><span class="ibox in">{{ ic("settings") }}</span><div class="grow"><div class="t">{{ t("Settings") }}</div><div class="d">{{ t("Company, work hours, GPS rules and language.") }}</div></div>{{ ic("chev-r", "muted") }}</a>
+  {% endif %}
+  <a class="set-row" href="/change-password"><span class="ibox in">{{ ic("key") }}</span><div class="grow"><div class="t">{{ t("Change password") }}</div></div>{{ ic("chev-r", "muted") }}</a>
+  <div class="set-row"><span class="ibox in">{{ ic("lang") }}</span><div class="grow"><div class="t">{{ t("Language") }}</div></div>{{ lang_switch(lang, csrf) }}</div>
+  <a class="set-row" href="/about"><span class="ibox in">{{ ic("info") }}</span><div class="grow"><div class="t">{{ t("About") }}</div><div class="d">{{ DEVELOPER }}</div></div>{{ ic("chev-r", "muted") }}</a>
+</div>
+<form method="post" action="/logout" data-logout><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn lg block danger" type="submit">{{ ic("log-out") }} {{ t("Sign out") }}</button></form>
+{% endblock %}

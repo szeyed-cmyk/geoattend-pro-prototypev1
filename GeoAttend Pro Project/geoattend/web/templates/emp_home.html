@@ -1,0 +1,60 @@
+{% extends "_emp.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}{{ t("Home") }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ static('vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block hero %}<div class="av a{{ (user.id % 6) + 1 }}">{{ user.initials }}</div><div class="tx"><small>{{ t(greet) }}</small><h1>{{ user.full_name }}</h1></div>{% endblock %}
+{% block content %}
+<div class="egrid">
+<div class="ecol">
+  <div class="mcard office"><div class="pin">{{ ic("map-pin") }}</div><div class="tx"><b id="locName">{{ t("Locating…") }}</b><small id="locSub">{{ cfg.company_name }}</small></div><span class="badge nd gps wait" id="gps">{{ ic("signal", "i-xs") }}<span>…</span></span></div>
+  <div class="mcard clock">
+    <div class="t"><span id="clk">{{ hm(now_local) }}</span><small id="clkAp">{{ ap(now_local) }}</small></div><div class="d">{{ fdate(now_local.date()) }}</div>
+    <button class="checkbtn off" id="checkBtn" type="button" disabled aria-label="{{ t('Check In') }}"><span class="disc">{{ ic("fingerprint") }}<b id="checkLabel">{{ t("Check In") if not taps else t("Tap again") }}</b><span class="xs" id="checkSub">{{ t("Waiting for GPS…") }}</span></span></button>
+    <p id="cap">{{ t("Tap once - every tap is saved") }}</p>
+    {% if page.selfie %}<input type="file" id="selfieInput" accept="image/*" capture="user" class="hidden" aria-label="{{ t('Take a selfie to check in') }}">{% endif %}
+    <div class="alert bad hidden perm-help" id="permHelp" role="alert">{{ ic("mappin-off", "i-sm") }}<div id="permText"></div></div>
+    <div class="geo out" id="zone"><div class="gi">{{ ic("navigation") }}</div><div class="grow"><h2 id="zoneTitle">{{ t("Waiting for GPS…") }}</h2>
+      <p id="zoneText">{{ t("Allow location access when your browser asks.") }}</p>
+      <div class="meter out" id="meter"><i id="meterFill"></i><span class="edge"></span></div>
+      <div class="meter-l"><span>{{ t("Centre") }}</span><span id="edgeLbl">{{ t("Edge") }}</span><span id="accLbl">&nbsp;</span></div></div></div>
+  </div>
+</div>
+<div class="ecol">
+  {% if page.simulate %}
+  <label class="simbox sw" for="simToggle"><span class="grow"><b>{{ t("Demo: simulate being inside Project Office 1") }}</b><br>{{ t("Use this when you are not near the demo offices. The server marks these taps as simulated.") }}</span><input type="checkbox" id="simToggle"><span class="switch"></span></label>
+  {% endif %}
+  <div class="mcard"><div class="today">
+    <div><small>{{ t("Check-in") }}</small><b><span id="tFirst">{{ hm(first) }}</span><small id="tFirstAp">{{ ap(first) }}</small></b></div>
+    <div><small>{{ t("Last tap") }}</small><b><span id="tLast">{{ hm(last) }}</span><small id="tLastAp">{{ ap(last) }}</small></b></div>
+    <div><small>{{ t("Hours") }}</small><b class="v-brand" id="tHours">{{ dur(hours) }}</b></div>
+  </div></div>
+  <div class="mcard pad"><div class="mh">{{ t("My offices") }}</div>
+    <div class="offices" id="offices">
+    {% for l in locs %}<div class="opill" data-id="{{ l.id }}"><span class="d"></span>{{ l.name }} <small data-dist>{{ l.radius_m }} {{ t("m_unit") }}</small></div>{% else %}<div class="alert warn">{{ ic("info", "i-sm") }}<div>{{ t("No office assigned - contact your admin.") }}</div></div>{% endfor %}
+    </div></div>
+  <div class="mcard pad"><div class="mh">{{ t("Live position") }}<span class="link" id="accLink"></span></div><div class="mapbox mini" id="mm"></div>
+    <p class="hint mt-s">{{ t("Your location is only sent when you tap. Times use server time ({tz}).", tz=cfg['timezone']) }}</p></div>
+  <div class="alert">{{ ic("info", "i-sm") }}<div>{{ t("The first tap of the day is your check-in. Your last tap becomes your check-out - there is no separate button.") }}</div></div>
+</div>
+</div>
+{{ json_script("page-data", page) }}
+{% endblock %}
+{% block overlay %}
+<div class="overlay" id="success" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+  <div class="success">
+    <div class="shero"><span class="badge">{{ ic("shield-check") }}{{ t("Verified by server") }}</span>
+      <svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+      <h1><span id="sTitle">{{ t("Checked in at") }}</span><br><span id="sTime"></span></h1><p id="sGreet"></p></div>
+    <div class="sbody">
+      <div class="kv">{{ ic("map-pin") }}<span class="k">{{ t("Office") }}</span><span class="v" id="sOffice"></span></div>
+      <div class="kv">{{ ic("crosshair") }}<span class="k">{{ t("Distance from centre") }}</span><span class="v"><span id="sDist"></span> <span class="muted" id="sRad"></span></span></div>
+      <div class="kv">{{ ic("signal") }}<span class="k">{{ t("GPS accuracy") }}</span><span class="v" id="sAcc"></span></div>
+      <div class="kv">{{ ic("calendar") }}<span class="k">{{ t("Date") }}</span><span class="v" id="sDate"></span></div>
+      <div class="alert warn hidden" id="sFlag">{{ ic("flag", "i-sm") }}<div id="sFlagText"></div></div>
+      <div class="alert">{{ ic("info", "i-sm") }}<div id="sHint"></div></div>
+      <div class="row"><a class="btn lg grow" href="/app/attendance">{{ t("My attendance") }}</a><button class="btn pri lg grow" type="button" data-close>{{ t("Done") }}</button></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ static('vendor/leaflet/leaflet.js') }}" defer></script><script src="{{ static('js/checkin.js') }}" defer></script>{% endblock %}

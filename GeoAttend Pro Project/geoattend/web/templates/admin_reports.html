@@ -1,0 +1,42 @@
+{% extends "_admin.html" %}
+{% from "_macros.html" import bar with context %}
+{% block title %}{{ t("Reports") }}{% endblock %}
+{% block mtitle %}{{ t("Reports") }}{% endblock %}
+{% block msub %}{{ t("Preview on screen, download as Excel") }}{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>{{ t("Reports") }}</h1><p>{{ t("Daily, monthly, per employee, per location or a raw tap log - preview here, then download a styled .xlsx.") }}</p></div>
+  <div class="acts">{% if rep %}<a class="btn pri" href="/{{ dl|relpath }}">{{ ic("sheet") }}{{ t("Download Excel") }}</a>{% endif %}</div></div>
+<div class="card">
+  <form method="get" action="/admin/reports" id="repForm">
+    <input type="hidden" name="run" value="1">
+    <div class="toolbar"><div class="segr">
+      {% for k, lab in [("daily", "Daily"), ("monthly", "Monthly summary"), ("employee", "Per employee"), ("location", "Per location"), ("raw", "Raw tap log")] %}<label><input type="radio" name="type" value="{{ k }}" {% if p.type == k %}checked{% endif %}><span>{{ t(lab) }}</span></label>{% endfor %}
+    </div></div>
+    <div class="toolbar rf">
+      <div class="field" data-for="daily"><label for="rd">{{ t("Date") }}</label><input class="input" type="date" id="rd" name="date" value="{{ p.date }}"></div>
+      <div class="field" data-for="monthly"><label for="rm">{{ t("Month") }}</label><input class="input" type="month" id="rm" name="month" value="{{ p.month }}"></div>
+      <div class="field" data-for="employee"><label for="re">{{ t("Employee ID or username") }}</label><input class="input" id="re" name="employee" value="{{ p.employee }}" list="emplist" maxlength="64"><datalist id="emplist">{% for code, name in emps %}{% if code %}<option value="{{ code }}">{{ name }}</option>{% endif %}{% endfor %}</datalist></div>
+      <div class="field" data-for="location"><label for="rl">{{ t("Location") }}</label><select class="select" id="rl" name="location"><option value="">{{ t("All locations") }}</option>{% for l in locs %}<option value="{{ l.id }}" {% if p.location == l.id|string %}selected{% endif %}>{{ l.name }}</option>{% endfor %}</select></div>
+      <div class="field" data-for="employee location raw"><label for="rs">{{ t("From") }}</label><input class="input" type="date" id="rs" name="start" value="{{ p.start }}"></div>
+      <div class="field" data-for="employee location raw"><label for="ren">{{ t("To") }}</label><input class="input" type="date" id="ren" name="end" value="{{ p.end }}"></div>
+      <button class="btn pri" type="submit">{{ ic("eye", "i-sm") }}{{ t("Preview") }}</button>
+    </div>
+    {% for e in errors %}<div class="alert bad mt" role="alert">{{ ic("alert", "i-sm") }}<div>{{ t(e) }}</div></div>{% endfor %}
+  </form>
+  {% if rep %}
+  {% if rep.kind == 'monthly' and preview and not more %}
+  {% set tot = namespace(w=0, l=0, a=0, h=0, r=0, n=0) %}{% for row in preview %}{% set tot.w = [tot.w, row[3]]|max %}{% set tot.l = tot.l + row[6] %}{% set tot.a = tot.a + row[7] %}{% set tot.h = tot.h + (row[9] or 0) %}{% if row[3] %}{% set tot.r = tot.r + row[12] %}{% set tot.n = tot.n + 1 %}{% endif %}{% endfor %}
+  <div class="strip"><div><small>{{ t("Working days") }}</small><b>{{ num(tot.w) }}</b></div><div><small>{{ t("Attendance") }}</small><b>{{ num((100 * tot.r / tot.n)|round|int if tot.n else 0) }}%</b></div><div><small>{{ t("Late") }}</small><b>{{ num(tot.l) }}</b></div><div><small>{{ t("Absent") }}</small><b>{{ num(tot.a) }}</b></div><div><small>{{ t("Hours") }}</small><b>{{ num("{:,}".format(tot.h|round|int)) }}</b></div></div>
+  {% endif %}
+  <div class="card-h mb"><div><h3>{{ rep.title }}</h3><small>{{ rep.subtitle }}</small></div></div>
+  <div class="tablewrap prev"><table class="tb"><thead><tr>{% for h, w in rep.columns %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+    {% for row in preview %}<tr>{% for cell in row %}<td>{% if cell is none %}{% elif cell is number and cell is not sameas true and cell is not sameas false and loop.index0 == 12 and rep.kind == 'monthly' %}{% set pc = (cell * 100)|round|int %}{{ bar(pc, "ok" if pc >= 95 else ("" if pc >= 85 else "warn")) }} <b>{{ pc }}%</b>{% elif rep.kind == 'monthly' and loop.index0 in (6, 7) and cell %}<span class="badge {{ 'b-warn' if loop.index0 == 6 else 'b-bad' }} nd">{{ cell }}</span>{% elif rep.kind in ('monthly', 'daily') and loop.index0 == 1 %}<b>{{ cell }}</b>{% else %}{{ cell }}{% endif %}</td>{% endfor %}</tr>
+    {% else %}<tr><td colspan="{{ rep.columns|length }}"><div class="emptybox">{{ ic("sheet") }}<div>{{ t("No rows for this selection.") }}</div></div></td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="pager"><span>{{ rep.subtitle }} · {{ cfg['timezone'] }}</span>{% if more %}<span>{{ t("Preview shows the first 200 rows. The Excel file contains everything.") }}</span>{% endif %}</div>
+  {% else %}
+  <div class="emptybox">{{ ic("bar-chart") }}<div>{{ t("Choose a report and press Preview.") }}</div></div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ static('js/admin.js') }}" defer></script>{% endblock %}

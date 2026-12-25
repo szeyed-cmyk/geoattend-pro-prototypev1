@@ -1,0 +1,37 @@
+# GeoAttend Pro - tool configuration. Developer: Syed Abue Tayeb Al-Zeyed
+[project]
+name = "geoattend-pro"
+version = "1.4.0"
+description = "GPS geofenced attendance PWA (FastAPI)"
+requires-python = ">=3.11,<3.14"
+
+[tool.ruff]
+line-length = 160
+target-version = "py311"
+extend-exclude = [".venv", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "SIM", "BLE"]
+ignore = ["S101", "B008", "SIM105", "UP042"]
+
+[tool.ruff.lint.per-file-ignores]
+"../tests/*" = ["S", "B", "BLE", "SIM", "ASYNC", "E501", "E702"]
+"geoattend/services/demo.py" = ["S311", "E501"]
+"geoattend/web/icons.py" = ["E501"]
+"tools/load_test.py" = ["S603", "S310"]
+
+[tool.bandit]
+exclude_dirs = [".venv", "data"]
+
+[tool.coverage.run]
+source = ["geoattend"]
+concurrency = ["thread"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["if __name__ == .__main__.:", "pragma: no cover"]
+
+[tool.pytest.ini_options]
+testpaths = ["../tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

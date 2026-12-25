@@ -1,0 +1,37 @@
+# GeoAttend Pro v1.4.0 - Render Blueprint for the PUBLIC DEMO (sample company, one-click logins, embeddable on Vibe96)
+# Developer: Syed Abue Tayeb Al-Zeyed
+#
+# Render > New > Blueprint > pick this repository. Render gives you HTTPS, which phones need for GPS.
+# For real use set DEMO_MODE to "false", remove FRAME_ANCESTORS if you do not embed it, and add a PostgreSQL
+# database (DATABASE_URL) - the free web service disk is temporary. See DEPLOY-ON-RENDER.md.
+services:
+  - type: web
+    name: geoattend-pro
+    runtime: python
+    plan: free
+    rootDir: "GeoAttend Pro Project"
+    buildCommand: pip install --upgrade pip && pip install --require-hashes -r requirements.lock
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*" --no-server-header
+    healthCheckPath: /healthz
+    autoDeploy: false
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: APP_ENV
+        value: production
+      - key: DEMO_MODE
+        value: "true"
+      - key: LANDING_FIRST          # "/" opens the landing page with the Live Demo buttons (Admin, Manager, Employee); "false" opens the sign-in page
+        value: "true"
+      - key: REMEMBER_ME_DAYS
+        value: "30"
+      - key: DEMO_PASSWORD          # protects demo.admin / demo.manager / demo.employee normal sign-in; never displayed
+        generateValue: true
+      - key: FRAME_ANCESTORS        # lets the Vibe96 listing show the live demo in an iframe
+        value: "https://vibe96.com https://*.vibe96.com"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_PASSWORD         # real "admin" account (password change forced at first login)
+        generateValue: true
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"

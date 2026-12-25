@@ -1,0 +1,8 @@
+# GeoAttend Pro - development / test tools (not needed to run the app). Developer: Syed Abue Tayeb Al-Zeyed
+-r requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0
+httpx==0.29.0
+ruff==0.17.7
+bandit==1.9.4
+pip-audit==2.10.1

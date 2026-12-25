@@ -1,0 +1,36 @@
+{% extends "_admin.html" %}
+{% from "_macros.html" import status_badge, avatar, pager %}
+{% block title %}{{ t("Employees") }}{% endblock %}
+{% block mtitle %}{{ t("Employees") }}{% endblock %}
+{% block msub %}{{ num(total) }} {{ t("people") }}{% endblock %}
+{% block content %}
+{% macro url(p) %}/admin/employees?q={{ q|urlencode }}&amp;dept={{ dept|urlencode }}&amp;status={{ status }}&amp;role={{ role }}{% if approver %}&amp;approver={{ approver }}{% endif %}&amp;page={{ p }}{% endmacro %}
+<div class="ph"><div><h1>{{ t("Employees") }}</h1><p>{{ t("Create logins with a default password, assign offices, import hundreds at once.") }}</p></div>
+  <div class="acts">{% if user.role == 'admin' %}<a class="btn" href="/admin/import">{{ ic("upload") }}{{ t("Bulk import") }}</a>{% endif %}<a class="btn pri" href="/admin/employees/new">{{ ic("user-plus") }}{{ t("Add employee") }}</a></div></div>
+{% if no_approver and not approver %}<div class="notice info">{{ ic("user-check") }}<span>{{ t("{n} people have no approver. Admins decide their requests.", n=num(no_approver)) }}</span><span class="sp"></span><a href="/admin/employees?approver=none">{{ t("Show them") }} →</a></div>{% endif %}
+<div class="card">
+  <form class="toolbar" method="get" action="/admin/employees">
+    <label class="search">{{ ic("search") }}<input name="q" value="{{ q }}" placeholder="{{ t('Search name or Employee ID') }}" aria-label="{{ t('Search name or Employee ID') }}"></label>
+    <select class="select" name="dept" data-autosubmit aria-label="{{ t('Department') }}"><option value="">{{ t("All departments") }}</option>{% for d in depts %}<option value="{{ d }}" {% if d == dept %}selected{% endif %}>{{ d }}</option>{% endfor %}</select>
+    <select class="select" name="role" data-autosubmit aria-label="{{ t('Role') }}"><option value="">{{ t("All roles") }}</option>{% for r in ["employee", "manager", "admin"] %}<option value="{{ r }}" {% if r == role %}selected{% endif %}>{{ t(r|capitalize) }}</option>{% endfor %}</select>
+    <input type="hidden" name="status" value="{{ status }}"><button class="btn" type="submit">{{ ic("filter", "i-sm") }}{{ t("Filter") }}</button><span class="sp"></span>
+    <div class="tabs"><a class="{{ 'on' if status == 'active' }}" href="/admin/employees?status=active">{{ t("Active") }} <span class="cnt">{{ num(counts.active) }}</span></a><a class="{{ 'on' if status == 'inactive' }}" href="/admin/employees?status=inactive">{{ t("Inactive") }} <span class="cnt">{{ num(counts.inactive) }}</span></a><a class="{{ 'on' if status == 'all' }}" href="/admin/employees?status=all">{{ t("All") }}</a></div>
+  </form>
+  <div class="tablewrap"><table class="tb tight"><thead><tr><th>{{ t("Employee") }}</th><th>{{ t("Employee ID") }}</th><th>{{ t("Department") }}</th><th>{{ t("Role") }}</th><th>{{ t("Approver") }}</th><th>{{ t("Assigned offices") }}</th><th>{{ t("Bound device") }}</th><th>{{ t("Today") }}</th><th></th></tr></thead><tbody>
+    {% for u in rows %}
+    <tr><td><a class="who" href="/admin/employees/{{ u.id }}">{{ avatar(u, "sm") }}<div><b>{{ u.full_name }}</b><small>@{{ u.username }}{% if not u.is_active %} · {{ t("Inactive") }}{% endif %}{% if u.must_change_password %} · {{ t("Password pending") }}{% endif %}</small></div></a></td>
+      <td class="mono">{{ u.employee_code or "-" }}</td>
+      <td>{{ u.department or "-" }}{% if u.designation %}<div class="xs muted">{{ u.designation }}</div>{% endif %}</td>
+      <td><span class="badge {{ {'admin': 'b-blue', 'manager': 'b-vio'}.get(u.role, 'b-gray') }} nd">{{ t(u.role|capitalize) }}</span></td>
+      <td>{% if u.role == 'admin' %}-{% elif u.approver %}{{ u.approver.full_name }}<div class="xs muted">{{ t(u.approver.role|capitalize) }}</div>{% else %}<span class="muted">{{ t("Any admin") }}</span>{% endif %}</td>
+      <td>{% if u.all_locations %}<span class="badge b-teal nd">{{ t("All offices") }}</span>{% else %}{% for l in u.locations[:1] %}<span class="badge b-blue nd">{{ l.name }}</span> {% endfor %}{% if u.locations|length > 1 %}<span class="badge b-gray nd">+{{ u.locations|length - 1 }}</span>{% endif %}{% endif %}</td>
+      <td>{% if u.device_hash %}<span class="row sec">{{ ic("smartphone", "i-sm") }}{{ fdate(u.device_bound_at.date(), "short") if u.device_bound_at else t("Yes") }}</span>{% else %}<span class="muted">{{ t("None") }}</span>{% endif %}</td>
+      <td>{% if u.role == 'employee' %}{{ status_badge(st[u.id].status, t) }}{% else %}-{% endif %}</td>
+      <td class="acts-c"><div class="row"><a class="iconbtn s" href="/admin/employees/{{ u.id }}" aria-label="{{ t('Open') }}: {{ u.full_name }}">{{ ic("eye", "i-sm") }}</a>{% if user.role == 'admin' or u.role == 'employee' %}<a class="iconbtn s" href="/admin/employees/{{ u.id }}/edit" aria-label="{{ t('Edit') }}: {{ u.full_name }}">{{ ic("pencil", "i-sm") }}</a>{% endif %}</div></td></tr>
+    {% else %}<tr><td colspan="9"><div class="emptybox">{{ ic("users") }}<div>{{ t("No employees match.") }}</div></div></td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="pager"><span>{{ t("Showing {a}-{b} of {n}", a=((page - 1) * 50 + 1) if total else 0, b=[page * 50, total]|min, n=total) }}</span></div>
+  {{ pager(page, pages, url, t) }}
+</div>
+<a class="fab" href="/admin/employees/new" aria-label="{{ t('Add employee') }}">{{ ic("user-plus", "i-lg") }}</a>
+{% endblock %}

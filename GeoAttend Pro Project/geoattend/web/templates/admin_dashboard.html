@@ -1,0 +1,35 @@
+{% extends "_admin.html" %}
+{% from "_macros.html" import kpi, bar with context %}
+{% block title %}{{ t("Dashboard") }}{% endblock %}
+{% block mtitle %}{{ t("Dashboard") }}{% endblock %}
+{% block msub %}{{ fdate(ov.today, "short") }} · {{ cfg.company_name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ static('vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>{{ t("Good morning") if ov.now.hour < 12 else (t("Good afternoon") if ov.now.hour < 17 else t("Good evening")) }}, {{ user.full_name.split()[0] }}</h1><p>{{ fdate(ov.today) }} · {{ t("live attendance for") }} {{ cfg.company_name }}{% if ov.holiday %} · {{ ov.holiday }}{% endif %}</p></div>
+  <div class="acts"><a class="btn" href="/admin/reports?type=daily&amp;run=1">{{ ic("download") }}{{ t("Today's report") }}</a><a class="btn pri" href="/admin/locations/new">{{ ic("plus") }}{{ t("Add location") }}</a></div></div>
+{% if nav_counts and nav_counts.pr %}<div class="notice warn">{{ ic("clock") }}<span><b>{{ t("{n} punch request(s) waiting for approval", n=num(nav_counts.pr)) }}</b></span><span class="sp"></span><a href="/admin/punch-requests">{{ t("Review requests") }} →</a></div>{% endif %}
+{% if nav_counts and nav_counts.lr %}<div class="notice warn">{{ ic("plane") }}<span><b>{{ t("{n} leave request(s) waiting for approval", n=num(nav_counts.lr)) }}</b></span><span class="sp"></span><a href="/admin/leaves">{{ t("Review requests") }} →</a></div>{% endif %}
+<div class="kpis">
+  {{ kpi("users", "ib", num(c.total), t("Total Employees"), num(active_locs) ~ " " ~ t("Offices")|lower, "t-neu", "total") }}
+  {% for icn, col, n, lab, key, pc in [("user-check", "ig", c.present, "Present", "present", "t-up"), ("clock", "ia", c.late, "Late", "late", "t-warn"), ("user-x", "ir", c.absent, "Absent", "absent", "t-bad"), ("timer", "is", c.not_yet, "Not yet in", "not_yet", "t-neu"), ("plane", "iv", c.leave, "On leave", "leave", "t-vio")] %}
+  {{ kpi(icn, col, num(n), t(lab), num(pct(n)) ~ "%", pc, key) }}
+  {% endfor %}
+</div>
+<div class="grid-2">
+  <div class="card"><div class="card-h"><h3>{{ t("This week") }} <small class="muted">{{ t("last working days") }}</small></h3><div class="legend"><span><i class="k-ok"></i>{{ t("On time") }}</span><span><i class="k-warn"></i>{{ t("Late") }}</span><span><i class="k-bad"></i>{{ t("Absent") }}</span></div></div>
+    <div class="card-b"><div class="chart"><canvas id="bars" role="img" aria-label="{{ t('This week') }}"></canvas></div></div></div>
+  <div class="card"><div class="card-h"><h3>{{ t("Today's split") }}</h3><small>{{ num(c.total) }} {{ t("employees") }}</small></div>
+    <div class="card-b"><div class="donutwrap"><div class="donut"><canvas id="donut" width="168" height="168" role="img" aria-label="{{ t('Today\'s split') }}"></canvas><div class="c"><div><b>{{ num(pct(c.present)) }}%</b><small>{{ t("Present") }}</small></div></div></div>
+      <div class="dl">{% for col, lab, n, key in [("k-ok", "On time", c.on_time, "on_time"), ("k-warn", "Late", c.late, "late"), ("k-bad", "Absent", c.absent, "absent"), ("k-vio", "Leave", c.leave, "leave"), ("k-sky", "Not yet in", c.not_yet, "not_yet")] %}<div><i class="{{ col }}"></i>{{ t(lab) }}<b data-count="{{ key }}">{{ num(n) }}</b></div>{% endfor %}</div></div></div></div>
+</div>
+<div class="grid-2b">
+  <div class="card"><div class="card-h"><h3>{{ t("Live check-ins") }} <span class="badge b-ok live-b">{{ t("LIVE") }}</span></h3><a class="link-a" href="/admin/reports?type=raw&amp;run=1&amp;start={{ ov.today }}&amp;end={{ ov.today }}">{{ t("View all") }}</a></div>
+    <div class="card-b feed" id="feed">{% for f in live.feed[:7] %}<div class="row"><div class="av sm a{{ f.color }}">{{ f.initials }}</div><div class="grow"><div class="nm">{{ f.name }}</div><div class="sub">{{ f.location }}</div></div><div class="bs"><span class="badge {{ f.badge }}">{{ f.label }}</span></div><div class="tm">{{ f.time }}<small>GPS {{ f.accuracy }}</small></div></div>
+    {% else %}<div class="emptybox">{{ ic("activity") }}<div>{{ t("No taps yet today.") }}</div></div>{% endfor %}</div></div>
+  <div class="card"><div class="card-h"><h3>{{ t("Where is everyone?") }}</h3><small>{{ t("tapped today / assigned") }}</small></div>
+    <div class="card-b"><div id="dm" class="mapbox"></div>
+      <div class="occ">{% for loc, n in ov.where[:6] %}{% set a = assigned.get(loc.id, 0) %}<div><span>{{ loc.name }}</span>{{ bar((100 * n / a) if a else 0, "ok" if a and n >= a * 0.8 else "") }}<b>{{ num(n) }}/{{ num(a) }}</b></div>{% endfor %}</div></div></div>
+</div>
+{{ json_script("dash-data", chart) }}
+{% endblock %}
+{% block scripts %}<script src="{{ static('vendor/chart.umd.min.js') }}" defer></script><script src="{{ static('vendor/leaflet/leaflet.js') }}" defer></script><script src="{{ static('js/dashboard.js') }}" defer></script>{% endblock %}

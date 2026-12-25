@@ -1,0 +1,28 @@
+{% extends "_emp.html" %}
+{% from "_macros.html" import lang_switch with context %}
+{% from "_leave.html" import approver_line with context %}
+{% block title %}{{ t("Profile") }}{% endblock %}
+{% block hero %}<div class="tx"><small>{{ cfg.company_name }}</small><h1>{{ t("Profile") }}</h1></div>{% endblock %}
+{% block foot %}{{ DEVELOPER }}{% endblock %}
+{% block content %}
+<div class="egrid">
+<div class="ecol">
+  <div class="mcard pcardx"><div class="av xl a{{ (user.id % 6) + 1 }}">{{ user.initials }}</div><div><h2>{{ user.full_name }}</h2><div class="muted sm">{{ user.designation or t("Employee") }}{% if user.employee_code %} · {{ user.employee_code }}{% endif %}</div><span class="badge b-blue nd mt-s">{{ t(user.role|capitalize) }}</span></div></div>
+  <div class="mcard pad ap-card">{{ approver_line(user) }}</div>
+  <div class="mcard pad"><div class="mh">{{ t("My offices") }}<span class="badge b-blue nd">{{ num(locs|length) }} {{ t("assigned") }}</span></div>
+    {% for l in locs %}<div class="req"><div class="ibox ib">{{ ic("map-pin") }}</div><div class="tx"><b>{{ l.name }}</b><small>{{ l.address }}</small></div><span class="badge b-gray nd">{{ num(l.radius_m) }} {{ t("m_unit") }}</span></div>
+    {% else %}<p class="muted sm">{{ t("No office assigned - contact your admin.") }}</p>{% endfor %}</div>
+</div>
+<div class="ecol">
+  <div class="mcard pad">
+    <div class="set-row"><div class="ibox in">{{ ic("globe") }}</div><div class="grow"><div class="t">{{ t("Language") }}</div></div>{{ lang_switch(lang, csrf) }}</div>
+    <a class="set-row" href="/change-password"><div class="ibox in">{{ ic("lock") }}</div><div class="grow"><div class="t">{{ t("Change password") }}</div><div class="d">{% if user.password_changed_at %}{{ t("Last changed") }} {{ fdate(user.password_changed_at.date(), "short") }}{% else %}-{% endif %}</div></div>{{ ic("chev-r", "muted") }}</a>
+    <a class="set-row" href="/app/leave-requests"><div class="ibox in">{{ ic("plane") }}</div><div class="grow"><div class="t">{{ t("Apply for leave") }}</div><div class="d">{{ t("My leave requests") }}</div></div>{{ ic("chev-r", "muted") }}</a>
+    <a class="set-row" href="/app/punch-requests"><div class="ibox in">{{ ic("clock") }}</div><div class="grow"><div class="t">{{ t("Forgot to punch?") }}</div><div class="d">{{ t("My punch requests") }}</div></div>{{ ic("chev-r", "muted") }}</a>
+    <div class="set-row"><div class="ibox in">{{ ic("smartphone") }}</div><div class="grow"><div class="t">{{ t("Install on home screen") }}</div><div class="d" id="installHint">{{ t("Android: Chrome menu › Install app. iPhone: Safari Share › Add to Home Screen.") }}</div></div><button class="btn sm pri hidden" type="button" data-install>{{ t("Install") }}</button></div>
+    <a class="set-row" href="/about"><div class="ibox in">{{ ic("info") }}</div><div class="grow"><div class="t">{{ t("About") }}</div><div class="d">{{ t("Version") }} {{ VERSION }}</div></div>{{ ic("chev-r", "muted") }}</a>
+  </div>
+  <form method="post" action="/logout" data-logout><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn danger lg block" type="submit">{{ ic("log-out") }}{{ t("Sign out") }}</button></form>
+</div>
+</div>
+{% endblock %}

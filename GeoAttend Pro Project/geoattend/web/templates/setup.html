@@ -1,0 +1,23 @@
+{% extends "_auth.html" %}
+{% block title %}{{ t("First-time setup") }}{% endblock %}
+{% block box %}
+<div class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></div>
+<span class="badge b-blue nd">{{ t("First-time setup") }}</span>
+<h1>{{ t("Create admin account") }}</h1>
+<div class="sub">{{ t("This page appears only once. Choose the admin username and password you will use to sign in.") }}</div>
+{% for e in errors %}<div class="alert bad" role="alert">{{ ic("alert", "i-sm") }}<div>{{ t(e) }}</div></div>{% endfor %}
+<form method="post" action="/setup" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <div class="fgrid">
+    <div class="field"><label for="fn">{{ t("Full name") }}</label><div class="iw">{{ ic("user") }}<input class="input" id="fn" name="full_name" value="{{ full_name }}" autocomplete="name" required maxlength="120"></div></div>
+    <div class="field"><label for="u">{{ t("Admin username") }}</label><div class="iw">{{ ic("shield-check") }}<input class="input" id="u" name="username" value="{{ username }}" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="100"></div><span class="hint">{{ t("Any name or text up to 100 characters. Capital and small letters count as the same.") }}</span></div>
+  </div>
+  <div class="field"><label for="newpw">{{ t("Password") }}</label><div class="iw">{{ ic("key") }}<input class="input" id="newpw" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="128"><button class="eye" type="button" data-eye="#newpw" aria-label="{{ t('Show password') }}">{{ ic("eye") }}</button></div>
+    <div class="pwbar" id="strength"><i></i><i></i><i></i><i></i></div>
+    <span class="hint">{{ t("At least 10 characters, mixing 3 of: uppercase, lowercase, numbers, symbols.") }}</span></div>
+  <div class="field"><label for="confirmpw">{{ t("Confirm password") }}</label><div class="iw">{{ ic("lock") }}<input class="input" id="confirmpw" name="confirm" type="password" autocomplete="new-password" required maxlength="128"></div></div>
+  <div class="rule" id="match">{{ ic("check") }}{{ t("Passwords match") }}</div>
+  {{ remember_me(t, num(settings.remember_me_days)) }}
+  <button class="btn pri lg block" type="submit">{{ t("Create admin account") }}{{ ic("arrow-r") }}</button>
+</form>
+{% endblock %}

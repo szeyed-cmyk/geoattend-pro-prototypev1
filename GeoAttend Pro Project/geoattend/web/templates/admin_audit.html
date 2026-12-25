@@ -1,0 +1,18 @@
+{% extends "_admin.html" %}
+{% from "_macros.html" import pager %}
+{% block title %}{{ t("Audit log") }}{% endblock %}
+{% block mtitle %}{{ t("Audit log") }}{% endblock %}
+{% block msub %}{{ num(total) }} {{ t("entries") }}{% endblock %}
+{% block content %}
+{% macro url(p) %}/admin/audit?action={{ action|urlencode }}&amp;page={{ p }}{% endmacro %}
+{% macro col(a) %}{% if 'login' in a or 'logout' in a %}b-gray{% elif 'fail' in a or 'reject' in a or 'delete' in a or 'deactiv' in a or 'reuse' in a %}b-bad{% elif 'approve' in a or 'created' in a or 'activated' in a %}b-ok{% elif 'reset' in a or 'revoked' in a %}b-warn{% else %}b-blue{% endif %}{% endmacro %}
+<div class="ph"><div><h1>{{ t("Audit log") }}</h1><p>{{ t("Every admin action is recorded with time, user and IP address. Entries cannot be edited from the app.") }}</p></div></div>
+<div class="card">
+  <form class="toolbar" method="get" action="/admin/audit"><select class="select" name="action" data-autosubmit aria-label="{{ t('Action') }}"><option value="">{{ t("All actions") }}</option>{% for a in actions %}<option value="{{ a }}" {% if a == action %}selected{% endif %}>{{ a }}</option>{% endfor %}</select><span class="sp"></span><span class="badge b-blue nd">{{ num(total) }} {{ t("entries") }}</span></form>
+  <div class="tablewrap"><table class="tb"><thead><tr><th>{{ t("Time") }}</th><th>{{ t("User") }}</th><th>{{ t("Action") }}</th><th>{{ t("Target") }}</th><th>{{ t("Detail") }}</th><th>IP</th></tr></thead><tbody>
+  {% for r, lt in rows %}<tr><td class="mono sec">{{ lt.strftime("%Y-%m-%d %H:%M") }}</td><td><b>{{ r.actor_name }}</b></td><td><span class="badge {{ col(r.action) }} nd">{{ r.action }}</span></td><td class="wrap-ok">{{ r.target }}</td><td class="wrap-ok sec">{{ r.detail }}</td><td class="mono muted">{{ r.ip }}</td></tr>
+  {% else %}<tr><td colspan="6"><div class="emptybox">{{ ic("shield-check") }}<div>{{ t("No entries yet.") }}</div></div></td></tr>{% endfor %}
+  </tbody></table></div>
+  {{ pager(page, pages, url, t) }}
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import lang_switch, brand with context %}
+{% set is_admin = user and user.role == 'admin' %}
+{% set nav = [("/admin", "home", "Dashboard", "dash"), ("/admin/locations", "map-pin", "Locations", "loc"), ("/admin/employees", "users", "Employees", "emp"), ("/admin/reports", "bar-chart", "Reports", "rep")] %}
+{% set waiting_lr = nav_counts and nav_counts.lr and not nav_counts.pr %}
+{% block body %}
+<div class="app">
+  <aside class="side">
+    {{ brand("/admin") }}
+    <nav class="nav" aria-label="{{ t('Main') }}">
+      <div class="nav-h">{{ t("Workspace") }}</div>
+      {% for href, icn, label, key in nav %}<a class="{{ 'on' if active == key }}" href="/{{ href|relpath }}">{{ ic(icn) }}<span>{{ t(label) }}</span>{% if key == 'emp' and nav_counts %}<span class="bdg">{{ num(nav_counts.emp) }}</span>{% elif key == 'loc' and nav_counts %}<span class="bdg">{{ num(nav_counts.loc) }}</span>{% endif %}</a>
+      {% endfor %}
+      <div class="nav-h">{{ t("Manage") }}</div>
+      <a class="{{ 'on' if active == 'leave' }}" href="/admin/leaves">{{ ic("plane") }}<span>{{ t("Leave & holidays") }}</span>{% if nav_counts and nav_counts.lr %}<span class="bdg hot">{{ num(nav_counts.lr) }}</span>{% endif %}</a>
+      <a class="{{ 'on' if active == 'rej' }}" href="/admin/rejections">{{ ic("flag") }}<span>{{ t("Rejected taps") }}</span></a>
+      <a class="{{ 'on' if active == 'pr' }}" href="/admin/punch-requests">{{ ic("clock") }}<span>{{ t("Punch requests") }}</span>{% if nav_counts and nav_counts.pr %}<span class="bdg hot">{{ num(nav_counts.pr) }}</span>{% endif %}</a>
+      {% if user.role == 'manager' %}<a class="{{ 'on' if active == 'myleave' }}" href="/admin/my-leave">{{ ic("calendar") }}<span>{{ t("My leave") }}</span></a>
+      {% endif %}
+      {% if is_admin %}
+      <a class="{{ 'on' if active == 'audit' }}" href="/admin/audit">{{ ic("history") }}<span>{{ t("Audit log") }}</span></a>
+      <a class="{{ 'on' if active == 'set' }}" href="/admin/settings">{{ ic("settings") }}<span>{{ t("Settings") }}</span></a>
+      {% endif %}
+    </nav>
+    <div class="grow"></div>
+    <div class="plan"><div class="co">
+      {% if cfg.logo %}<img class="logo-img" src="/brand/logo" alt="">{% else %}<div class="lg">{{ cfg.company_name[:2]|upper }}</div>{% endif %}
+      <div><b>{{ cfg.company_name }}</b><small>{% if nav_counts %}{{ num(nav_counts.loc) }} {{ t("Offices")|lower }} · {% endif %}{{ cfg['timezone'] }}</small></div>
+    </div></div>
+  </aside>
+  <div class="main">
+    <header class="mhd">
+      {% if back %}<a class="iconbtn glass" href="/{{ back|relpath }}" aria-label="{{ t('Back') }}">{{ ic("chev-l") }}</a>{% endif %}
+      <div class="tt"><b>{% block mtitle %}{% endblock %}</b><small>{% block msub %}{% endblock %}</small></div>
+      <a class="iconbtn glass" href="/admin/{{ 'leaves' if waiting_lr else 'punch-requests' }}" aria-label="{{ t('Requests waiting for you') }}">{{ ic("bell") }}{% if nav_counts and nav_counts.pr + nav_counts.lr %}<span class="n">{{ num(nav_counts.pr + nav_counts.lr) }}</span>{% endif %}</a>
+    </header>
+    <header class="top">
+      <form class="search" method="get" action="/admin/employees" role="search">{{ ic("search") }}<input name="q" placeholder="{{ t('Search employees') }}" aria-label="{{ t('Search employees') }}"></form>
+      <div class="sp"></div>
+      <span class="chip">{{ ic("calendar", "i-sm") }}{{ fdate(now_local, "short") if now_local }}</span>
+      {{ lang_switch(lang, csrf) }}
+      <a class="iconbtn" href="/admin/{{ 'leaves' if waiting_lr else 'punch-requests' }}" aria-label="{{ t('Requests waiting for you') }}" title="{{ t('Requests waiting for you') }}">{{ ic("bell") }}{% if nav_counts and nav_counts.pr + nav_counts.lr %}<span class="n">{{ num(nav_counts.pr + nav_counts.lr) }}</span>{% endif %}</a>
+      <a class="user" href="/change-password" title="{{ t('Change password') }}"><div class="av a1">{{ user.initials }}</div><div><b>{{ user.full_name }}</b><small>{{ t(user.role|capitalize) }}</small></div></a>
+      <form method="post" action="/logout" class="inline" data-logout><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="iconbtn" type="submit" aria-label="{{ t('Sign out') }}" title="{{ t('Sign out') }}">{{ ic("log-out") }}</button></form>
+    </header>
+    <main class="content" id="main">
+      {% if demo %}<div class="notice info">{{ ic("info") }}<span>{{ t("Demo mode: sample data, reset regularly. Changes to demo accounts are blocked.") }}</span></div>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <nav class="tabbar only-m" aria-label="{{ t('Main') }}">
+    {% for href, icn, label, key in nav %}<a class="tab {{ 'on' if active == key }}" href="/{{ href|relpath }}">{{ ic(icn) }}<span>{{ t(label) }}</span></a>{% endfor %}
+    <a class="tab {{ 'on' if active in ('set', 'audit', 'leave', 'myleave', 'rej', 'pr', 'more') }}" href="/admin/more">{{ ic("menu") }}<span>{{ t("More") }}</span></a>
+  </nav>
+</div>
+{% endblock %}

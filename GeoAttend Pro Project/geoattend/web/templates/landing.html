@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}GPS geofenced attendance{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ static('css/landing.css') }}">{% endblock %}
+{% block head %}<meta name="description" content="GeoAttend Pro: GPS geofenced attendance with an admin panel and an installable employee app.">{% endblock %}
+{% block body_class %}landing{% endblock %}
+{% block body %}
+<div class="navwrap"><nav class="nav">
+  <a class="logo" href="#main"><img src="{{ static('icons/favicon.svg') }}" alt="" width="34" height="34">GeoAttend<span>Pro</span></a>
+  <div class="links"><a href="#apps">Apps</a><a href="#features">Features</a><a href="#screens">Screenshots</a><a href="#benefits">Benefits</a><a href="#technology">Technology</a></div>
+  {% if demo %}<button class="btn live" type="submit" form="demoForm" formaction="/demo/login/admin"><span class="dot"></span>Live Demo</button>{% else %}<a class="btn live" href="/{{ (app_home or '/login')|relpath }}"><span class="dot"></span>Open app</a>{% endif %}
+  <a class="btn dark" href="/{{ (app_home or '/login')|relpath }}">{{ "Open app" if app_home else "Sign in" }}</a>
+</nav></div>
+
+<main id="main">
+<header class="hero"><div class="wrap">
+  <div>
+    <span class="pill"><b>FULL SOURCE</b> Admin panel + employee mobile PWA</span>
+    <h1>GPS Geofenced <span>Attendance</span> Management</h1>
+    <p>Draw office circles on a map, give every employee a login, and let them check in with one tap — only when their phone is really inside the geofence. Missed-punch approvals, Excel reports and 10 languages included.</p>
+    <div class="cta-label">{{ "VIEW LIVE DEMO" if demo else "GET STARTED" }}</div>
+    <div class="ctas">
+      {% if demo %}<button class="btn pri lg" type="submit" form="demoForm" formaction="/demo/login/admin">{{ ic("play") }}Live Demo · Admin</button>{% else %}<a class="btn pri lg" href="/{{ (app_home or '/login')|relpath }}">{{ ic("play") }}Open the admin panel</a>{% endif %}
+      {% if demo %}<button class="btn glass lg" type="submit" form="demoForm" formaction="/demo/login/manager">{{ ic("users") }}Manager</button>{% endif %}
+      {% if demo %}<button class="btn glass lg" type="submit" form="demoForm" formaction="/demo/login/employee">{{ ic("smartphone") }}Employee app</button>{% else %}<a class="btn glass lg" href="/{{ (app_home or '/login')|relpath }}">{{ ic("smartphone") }}Employee app</a>{% endif %}
+    </div>
+    {% if demo %}<form method="post" action="/demo/login/admin" id="demoForm"><input type="hidden" name="csrf_token" value="{{ csrf }}"><label class="remember" for="rm"><input type="checkbox" id="rm" name="remember" value="1"><span class="check" aria-hidden="true">{{ ic("check") }}</span><span>Remember me (stay signed in for {{ settings.remember_me_days }} days)</span></label></form>{% endif %}
+    <div class="trust"><span>{{ ic("check") }}Radius up to 2 km</span><span>{{ ic("check") }}Google Maps short links</span><span>{{ ic("check") }}Installable PWA</span><span>{{ ic("check") }}10 languages</span></div>
+  </div>
+  <div class="hero-visual">
+    <div class="float f1"><div class="ic g">{{ ic("user-check") }}</div><div><b>Live attendance</b><small>present · late · absent · on leave</small></div></div>
+    <div class="browser"><div class="bar"><i></i><i></i><i></i><span>Admin Dashboard</span></div><div class="frm"><img src="{{ static('img/landing/admin-dashboard.jpg') }}" alt="Admin dashboard" width="1440" height="900"></div></div>
+    <div class="ph p1"><div class="in"><img src="{{ static('img/landing/phone-home.jpg') }}" alt="Employee app: inside the office circle" width="780" height="1688"></div></div>
+    <div class="ph p2"><div class="in"><img src="{{ static('img/landing/phone-punch.jpg') }}" alt="Missed-punch request form" width="780" height="1688"></div></div>
+    <div class="float f2"><div class="ic bl">{{ ic("map-pin") }}</div><div><b>Inside Project Office 1</b><small>Distance and GPS checked on the server</small></div></div>
+  </div>
+</div></header>
+
+<section class="cream" id="apps"><div class="wrap">
+  <div class="split">
+    <h2 class="t">One company.<br>One attendance record.</h2>
+    <p class="lead tight">GeoAttend Pro runs attendance end to end on one database. Employees check in and out from the installable mobile app, managers run offices, employees, approvals and leave, and admins control everything, including settings, roles and backups. Everyone signs in to the same system and lands on exactly the screen their role needs.</p>
+  </div>
+  <div class="three">
+    <div class="pcard"><div class="k">01 · Mobile PWA</div><h3>Employee app</h3><p>One round button to check in, live GPS distance and accuracy, attendance calendar.</p><div class="shot mini-p"><div class="in"><img src="{{ static('img/landing/phone-home.jpg') }}" alt="Employee app: inside the office circle" width="780" height="1688" loading="lazy"></div></div></div>
+    <div class="pcard b"><div class="k">02 · Mobile PWA</div><h3>Missed-punch requests</h3><p>Forgot to punch? Employees send the date, time, type and reason for approval.</p><div class="shot mini-p"><div class="in"><img src="{{ static('img/landing/phone-punch.jpg') }}" alt="Missed-punch request form" width="780" height="1688" loading="lazy"></div></div></div>
+    <div class="pcard d"><div class="k">03 · Web</div><h3>Admin panel</h3><p>Dashboard, geofences, employees, approvals, leave, reports, audit log and settings.</p><div class="shot mini-b"><div class="frm"><img src="{{ static('img/landing/admin-dashboard.jpg') }}" alt="Admin dashboard" width="1440" height="900" loading="lazy"></div></div></div>
+  </div>
+</div></section>
+
+<section class="dark darkgrid" id="features"><div class="wrap">
+  <div class="feat">
+    <div>
+      <div class="eyebrow">Employee app · Installable PWA</div>
+      <h2 class="t">One tap, and only<br>where the work is.</h2>
+      <p class="lead">The big round button shows live GPS, the distance to the office centre and the accuracy. It only checks in when the phone is really inside an allowed circle, and every tap is saved with server time.</p>
+      <div class="steps">
+        <div class="step"><div class="n">1</div><div><b>Open the app</b><p>Install on Android, iPhone or desktop. Tick “Remember me” and stay signed in for 30 days.</p></div></div>
+        <div class="step on"><div class="n">2</div><div><b>Live location check</b><p>Best GPS reading of the last 30 seconds, with distance, accuracy and allowed radius.</p></div></div>
+        <div class="step"><div class="n">3</div><div><b>Tap to check in or out</b><p>First tap checks in, last tap checks out. Clear cards explain every refusal.</p></div></div>
+        <div class="step"><div class="n">4</div><div><b>Forgot to punch?</b><p>Send a missed-punch request with date, time, type, office and reason.</p></div></div>
+        <div class="step"><div class="n">5</div><div><b>Track the month</b><p>Calendar coloured by on time, late, absent, leave and off days, with totals and hours.</p></div></div>
+      </div>
+    </div>
+    <div class="showcase"><div class="duo"><div class="ph a"><div class="in"><img src="{{ static('img/landing/phone-home.jpg') }}" alt="Employee app: inside the office circle" width="780" height="1688" loading="lazy"></div></div><div class="ph b"><div class="in"><img src="{{ static('img/landing/phone-outside.jpg') }}" alt="Employee app: outside the office circle" width="780" height="1688" loading="lazy"></div></div></div></div>
+  </div>
+  <div class="cards c4">
+    <div class="fcard"><div class="ic">{{ ic("fingerprint") }}</div><h3>One-tap check-in</h3><p>One round button for check-in and check-out, saved with server time so the device clock is ignored.</p></div>
+    <div class="fcard"><div class="ic">{{ ic("signal") }}</div><h3>Reliable indoor GPS</h3><p>Watches GPS, Wi-Fi and mobile networks, keeps the best reading and shows “Improving location…”.</p></div>
+    <div class="fcard"><div class="ic">{{ ic("clock") }}</div><h3>Missed-punch requests</h3><p>Up to 31 days back, never in the future. Status shown as pending, approved or rejected.</p></div>
+    <div class="fcard"><div class="ic">{{ ic("globe") }}</div><h3>10 languages</h3><p>English by default, plus Spanish, French, Portuguese, Chinese, Vietnamese, Korean, Arabic, Hindi and Bengali.</p></div>
+  </div>
+</div></section>
+
+<section class="light"><div class="wrap">
+  <div class="feat rev">
+    <div class="showcase lite"><div class="browser"><div class="bar"><i></i><i></i><i></i><span>Office Geofences</span></div><div class="frm"><img src="{{ static('img/landing/admin-location-edit.jpg') }}" alt="Office location with a 2 km circle" width="1440" height="900" loading="lazy"></div></div></div>
+    <div>
+      <div class="eyebrow">Office geofences · Admin panel</div>
+      <h2 class="t">Paste a Google Maps<br>link. Set the circle.</h2>
+      <p class="lead">Add unlimited offices by dragging the pin, using your current location, or pasting coordinates, a full Google Maps link or a shared short link (maps.app.goo.gl). The radius goes from 10 m up to 2 km.</p>
+      <div class="steps">
+        <div class="step on"><div class="n">1</div><div><b>Shared Google Maps links</b><p>Short links are resolved securely on the server, with a friendly message if a link cannot be read.</p></div></div>
+        <div class="step"><div class="n">2</div><div><b>Radius up to 2 km</b><p>Slider, number box and quick picks from 50 m to 2 km for offices, sites and large campuses.</p></div></div>
+        <div class="step"><div class="n">3</div><div><b>Location check modes</b><p>Strict, Balanced or Lenient, company-wide or per office, for reliable indoor check-ins.</p></div></div>
+        <div class="step"><div class="n">4</div><div><b>Access per office</b><p>Open to all employees or only assigned employees. Deactivate instead of losing history.</p></div></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="dark darkgrid"><div class="wrap">
+  <div class="feat">
+    <div>
+      <div class="eyebrow">Admin panel · Web</div>
+      <h2 class="t">A control room for<br>today’s attendance.</h2>
+      <p class="lead">Admins see who is present, late, absent, on leave or not yet in, the week’s trend, a live check-in feed and where everyone is. Managers get the same daily tools without company settings, admin accounts, the audit log or backups.</p>
+      <div class="steps">
+        <div class="step on"><div class="n">1</div><div><b>Live dashboard</b><p>Six KPI cards, a stacked chart of the last working days, today’s split and an auto-refreshing check-in feed.</p></div></div>
+        <div class="step"><div class="n">2</div><div><b>Missed-punch approvals</b><p>Approve or reject with a note. Approved punches are saved as manual taps and count in every report.</p></div></div>
+        <div class="step"><div class="n">3</div><div><b>People and imports</b><p>Roles, office access, password and device resets, and bulk import of up to 5,000 rows from Excel or CSV.</p></div></div>
+        <div class="step"><div class="n">4</div><div><b>Reports and audit</b><p>Daily, monthly, per employee, per location and raw reports exported to styled Excel, plus rejected taps and the audit log.</p></div></div>
+      </div>
+    </div>
+    <div class="showcase"><div class="browser"><div class="bar"><i></i><i></i><i></i><span>Punch Requests</span></div><div class="frm"><img src="{{ static('img/landing/admin-punch-requests.jpg') }}" alt="Punch requests waiting for approval" width="1440" height="900" loading="lazy"></div></div></div>
+  </div>
+  <div class="cards c4">
+    <div class="fcard"><div class="num">01</div><div class="ic">{{ ic("activity") }}</div><h3>Live dashboard</h3><p>Present, on time, late, absent, not yet in and on leave, with a six-day trend and “Where is everyone?” map.</p></div>
+    <div class="fcard"><div class="num">02</div><div class="ic">{{ ic("check-circle") }}</div><h3>Punch approvals</h3><p>Pending, approved and rejected tabs, optional notes, and a live attendance table for today.</p></div>
+    <div class="fcard"><div class="num">03</div><div class="ic">{{ ic("users") }}</div><h3>Employees</h3><p>Search and filters, roles, office access, reset password or device, unlock and sign out everywhere.</p></div>
+    <div class="fcard"><div class="num">04</div><div class="ic">{{ ic("upload") }}</div><h3>Bulk import</h3><p>CSV or XLSX up to 5,000 rows, every row validated first, with an error report and one-time credentials file.</p></div>
+    <div class="fcard"><div class="num">05</div><div class="ic">{{ ic("plane") }}</div><h3>Leave & holidays</h3><p>Employees and managers apply for leave in the app, and the approver set for each person says yes or no. Approved leave and public holidays never count as absent.</p></div>
+    <div class="fcard"><div class="num">06</div><div class="ic">{{ ic("sheet") }}</div><h3>Excel reports</h3><p>Any range up to 93 days, previewed on screen and exported as styled Excel with frozen headers and filters.</p></div>
+    <div class="fcard"><div class="num">07</div><div class="ic">{{ ic("shield-check") }}</div><h3>Anti-cheat</h3><p>Signed single-use check-in tokens, duplicate-tap cooldown, impossible-jump flag, one phone per employee and optional selfie.</p></div>
+    <div class="fcard"><div class="num">08</div><div class="ic">{{ ic("history") }}</div><h3>Rejected taps & audit</h3><p>Every refused tap with reason, distance, accuracy and IP, and every admin and manager action in the audit log.</p></div>
+  </div>
+</div></section>
+
+<section class="dark sshots" id="screens"><div class="wrap">
+  <div class="eyebrow">Screenshots</div>
+  <h2 class="t">See every screen<br>before you install.</h2>
+  <div class="tabs" id="tabs">
+    <button class="on" data-t="dashboard">Admin Dashboard</button>
+    <button data-t="locations">Geofences & Maps</button>
+    <button data-t="punches">Missed-Punch Approvals</button>
+    <button data-t="mobile">Employee Mobile PWA</button>
+  </div>
+  <div class="shotstage" id="stage">
+    <div class="main-shot" id="mainShot"><div class="browser"><div class="bar"><i></i><i></i><i></i><span id="sB">Admin Dashboard</span></div><div class="frm"><img id="sI" src="{{ static('img/landing/admin-dashboard.jpg') }}" alt="Admin dashboard" width="1440" height="900" loading="lazy"></div></div><div class="phonepair"><div class="ph x"><div class="in"><img src="{{ static('img/landing/phone-attendance.jpg') }}" alt="Attendance calendar" width="780" height="1688" loading="lazy"></div></div><div class="ph y"><div class="in"><img src="{{ static('img/landing/phone-punch.jpg') }}" alt="Missed-punch request form" width="780" height="1688" loading="lazy"></div></div></div></div>
+    <div class="shotinfo">
+      <div class="k" id="sK">Admin panel</div>
+      <h3 id="sT">Admin Dashboard</h3>
+      <p id="sP">The day at a glance: totals, trends, live check-ins and office head counts.</p>
+      <ul id="sL"></ul>
+      <div class="thumbs" id="thumbs"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="cream" id="benefits"><div class="wrap">
+  <div class="eyebrow">Benefits</div>
+  <h2 class="t">Built for teams that<br>work across offices.</h2>
+  <p class="lead">One installation per company, on your own server or cloud, under your own company name and logo.</p>
+  <div class="bens">
+    <div class="ben"><div class="big">2 km</div><div class="cap">Max office radius</div><h3>Offices, sites and campuses</h3><p>From a 10 m room to a 2 km project site, each office gets its own circle and rules.</p></div>
+    <div class="ben"><div class="big">0</div><div class="cap">App-store accounts</div><h3>Installable PWA</h3><p>Employees add the app to their home screen on Android or iPhone. No store listing needed.</p></div>
+    <div class="ben"><div class="big">10</div><div class="cap">Languages</div><h3>English by default</h3><p>A language dropdown on every page, with Arabic right-to-left support.</p></div>
+    <div class="ben darkb"><div class="big">100%</div><div class="cap">Source code</div><h3>Self-hosted & rebrandable</h3><p>Full source, your logo, your company name, SQLite or PostgreSQL, no paid map keys.</p></div>
+  </div>
+</div></section>
+
+<section class="light" id="how"><div class="wrap">
+  <div class="eyebrow">How it works</div>
+  <h2 class="t">Up and running<br>in three steps.</h2>
+  <div class="how">
+    <div class="hw"><div class="n">1</div><h3>Draw your office circles</h3><p>Paste a Google Maps link or coordinates, set the radius up to 2 km, and choose who may use each office.</p><span class="tag">Locations</span></div>
+    <div class="hw"><div class="n">2</div><h3>Add your people</h3><p>Create employees with a default password or import hundreds from Excel. Everyone sets their own password at first login.</p><span class="tag">Employees · Bulk import</span></div>
+    <div class="hw"><div class="n">3</div><h3>Track and export</h3><p>Employees tap to check in, admins approve missed punches, and reports download as styled Excel.</p><span class="tag">Dashboard · Reports</span></div>
+  </div>
+</div></section>
+
+<section class="dark darkgrid" id="technology"><div class="wrap">
+  <div class="techhead">
+    <div><div class="eyebrow">Technology & deployment</div><h2 class="t">Clean stack,<br>runs anywhere.</h2></div>
+    <div class="pills"><span>Python 3.11–3.13</span><span>FastAPI</span><span>SQLAlchemy 2</span><span>SQLite (WAL)</span><span>PostgreSQL</span><span>Jinja2</span><span>Vanilla JS</span><span>PWA</span><span>Leaflet maps</span><span>Chart.js</span><span>Docker</span><span>Render</span></div>
+  </div>
+  <div class="deps">
+    <div class="dep"><div class="k">Windows</div><h3>start.bat</h3><p>Double-click start with a hash-checked install and automatic configuration.</p></div>
+    <div class="dep"><div class="k">macOS / Linux</div><h3>start.sh</h3><p>One script starts the server with SQLite and zero database setup.</p></div>
+    <div class="dep"><div class="k">Containers</div><h3>Docker</h3><p>Dockerfile and docker-compose with PostgreSQL for production installs.</p></div>
+    <div class="dep"><div class="k">Cloud</div><h3>Any Python or Docker host</h3><p>HTTPS cookies, secure headers and the optional iframe mode are set with environment variables.</p></div>
+  </div>
+  <div class="cards c3 tight">
+    <div class="fcard"><div class="ic">{{ ic("key") }}</div><h3>First-run admin setup</h3><p>No default password is generated or stored. The admin chooses the username and password on a one-time setup page.</p></div>
+    <div class="fcard"><div class="ic">{{ ic("lock") }}</div><h3>Secure by default</h3><p>Argon2id passwords, lockout, server-side sessions, a revocable “Remember me”, CSRF protection, strict content-security policy and secure headers.</p></div>
+    <div class="fcard"><div class="ic">{{ ic("download") }}</div><h3>Daily backup and restore</h3><p>Admins download every table as one dated JSON file, and can restore it on the same server or a new one.</p></div>
+  </div>
+</div></section>
+
+<section class="final"><div class="wrap">
+  <div class="pill2"><i></i>Admin panel · Employee PWA · Full source code</div>
+  <h2>Launch attendance that<br>happens where the work is.</h2>
+  <p>Open the live demo and explore the admin dashboard, office geofences, missed-punch approvals and the employee mobile app.</p>
+  <div class="ctas">{% if demo %}<button class="btn pri lg" type="submit" form="demoForm" formaction="/demo/login/admin">{{ ic("play") }}Live Demo · Admin</button><button class="btn lg line" type="submit" form="demoForm" formaction="/demo/login/manager">{{ ic("users") }}Manager</button>{% else %}<a class="btn pri lg" href="/{{ (app_home or '/login')|relpath }}">{{ ic("play") }}Sign in</a>{% endif %}{% if demo %}<button class="btn lg line" type="submit" form="demoForm" formaction="/demo/login/employee">{{ ic("smartphone") }}Employee app</button>{% else %}<a class="btn lg line" href="/{{ (app_home or '/login')|relpath }}">{{ ic("smartphone") }}Employee app</a>{% endif %}</div>
+  {% if demo %}<label class="remember" for="rm2"><input type="checkbox" id="rm2" data-mirror="#rm"><span class="check" aria-hidden="true">{{ ic("check") }}</span><span>Remember me (stay signed in for {{ settings.remember_me_days }} days)</span></label>{% endif %}
+</div></section>
+
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="#main"><img src="{{ static('icons/favicon.svg') }}" alt="" width="34" height="34">GeoAttend<span>Pro</span></a>
+  <div class="links"><a href="#features">Features</a><a href="#screens">Screenshots</a><a href="#technology">Technology</a>{% if demo %}<button class="flink" type="submit" form="demoForm">Live Demo</button>{% else %}<a href="/login">Sign in</a>{% endif %}</div>
+  <div class="cr">© 2026 GeoAttend Pro · {{ DEVELOPER }}</div>
+</div></footer>
+
+
+{{ json_script("shots", shots) }}
+{% endblock %}
+{% block scripts %}<script src="{{ static('js/landing.js') }}" defer></script>{% endblock %}

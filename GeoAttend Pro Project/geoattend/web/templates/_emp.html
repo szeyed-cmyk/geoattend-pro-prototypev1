@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import lang_switch, brand with context %}
+{% set links = [("/app", "home", "Home", "home"), ("/app/attendance", "calendar", "My Attendance", "att"), ("/app/leave-requests", "plane", "Leave", "leave"), ("/app/profile", "user", "Profile", "me")] %}
+{% block body %}
+<div class="eapp">
+  <header class="etop">
+    {{ brand("/app") }}
+    <nav aria-label="{{ t('Main') }}">{% for href, icn, label, key in links %}<a class="{{ 'on' if tab == key }}" href="/{{ href|relpath }}">{{ ic(icn) }}{{ t(label) }}</a>{% endfor %}</nav>
+    {{ lang_switch(lang, csrf) }}
+    <div class="user"><div class="av sm a{{ (user.id % 6) + 1 }}">{{ user.initials }}</div><div><b>{{ user.full_name }}</b><small>{{ user.employee_code or user.username }}</small></div></div>
+    <form method="post" action="/logout" class="inline" data-logout><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn" type="submit">{{ ic("log-out", "i-sm") }}{{ t("Sign out") }}</button></form>
+  </header>
+  <div class="mhead {% block hero_cls %}{% endblock %}"><div class="mgreet">{% block hero %}{% endblock %}{{ lang_switch(lang, csrf) }}</div></div>
+  <main class="msheet" id="main">{% block content %}{% endblock %}<div class="dev-foot">{% block foot %}GeoAttend Pro · {{ t("times shown in") }} {{ cfg['timezone'] }}{% endblock %}</div></main>
+  {% block overlay %}{% endblock %}
+  <nav class="tabbar" aria-label="{{ t('Main') }}">
+    {% for href, icn, label, key in links %}<a class="tab {{ 'on' if tab == key }}" href="/{{ href|relpath }}">{{ ic(icn) }}<span>{{ t(label) }}</span></a>
+    {% endfor %}
+    <form method="post" action="/logout" data-logout><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="tab" type="submit">{{ ic("log-out") }}<span>{{ t("Sign out") }}</span></button></form>
+  </nav>
+</div>
+{% endblock %}

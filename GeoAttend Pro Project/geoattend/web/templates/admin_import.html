@@ -1,0 +1,56 @@
+{% extends "_admin.html" %}
+{% block title %}{{ t("Bulk import") }}{% endblock %}
+{% set back = "/admin/employees" %}
+{% block mtitle %}{{ t("Bulk import") }}{% endblock %}
+{% block msub %}CSV / Excel{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>{{ t("Bulk import") }}</h1><p>{{ t("Upload a CSV or Excel file. Every row is checked before anything is saved.") }}</p></div>
+ <div class="acts"><a class="btn" href="/admin/import/template.csv">{{ ic("download") }}{{ t("Download template") }}</a></div></div>
+{% if stage == "upload" %}
+ <div class="grid-eq">
+  <div class="card pad">
+   <div class="card-h"><h3>{{ t("1. Upload file") }}</h3></div>
+   {% for e in errors or [] %}<div class="alert bad" role="alert">{{ ic("alert", "i-sm") }}<div>{{ t(e) }}</div></div>{% endfor %}
+   <form method="post" action="/admin/import" enctype="multipart/form-data" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <div class="field"><label for="file">{{ t("File (.csv or .xlsx)") }}</label><input class="input" type="file" id="file" name="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required><span class="hint">{{ t("Up to {n} rows per file.", n=max_rows) }}</span></div>
+    <div class="field"><label>{{ t("Default passwords") }}</label>
+     <div class="segr"><label><input type="radio" name="password_mode" value="same" checked><span>{{ t("Same for everyone") }}</span></label><label><input type="radio" name="password_mode" value="generate"><span>{{ t("Generate unique") }}</span></label><label><input type="radio" name="password_mode" value="column"><span>{{ t("From 'password' column") }}</span></label></div></div>
+    <div class="field"><label for="dp">{{ t("Default password (when 'Same for everyone')") }}</label><div class="row"><div class="iw grow">{{ ic("key") }}<input class="input mono" id="dp" name="default_password" type="text" maxlength="128" autocomplete="new-password"></div><button class="btn sm" type="button" data-genpw="#dp">{{ ic("refresh", "i-sm") }}</button></div>
+     <span class="hint">{{ t("Everyone must change it at first login.") }}</span></div>
+    <button class="btn pri lg block" type="submit">{{ ic("upload") }}{{ t("Check file") }}</button>
+   </form>
+  </div>
+  <div class="card pad">
+   <div class="card-h"><h3>{{ t("Columns") }}</h3></div>
+   <div class="tablewrap"><table class="tb"><thead><tr><th>{{ t("Column") }}</th><th>{{ t("Required") }}</th><th>{{ t("Example") }}</th></tr></thead><tbody>
+    {% for c, r, ex in [("full_name", "yes", "Rahim Uddin"), ("employee_code", "yes", "EMP-0147"), ("username", "no", "rahim"), ("department", "no", "Engineering"), ("designation", "no", "Site Engineer"), ("locations", "no", "Head Office; Project Office 1 (or all)"), ("role", "no", "employee / manager"), ("joined_on", "no", "2025-01-15"), ("approver", "no", t("Username or Employee ID of an admin or manager")), ("password", "no", "-")] %}
+    <tr><td class="mono">{{ c }}</td><td>{{ t("Yes") if r == "yes" else t("No") }}</td><td class="t2">{{ ex }}</td></tr>{% endfor %}
+   </tbody></table></div>
+   <div class="alert mt">{{ ic("shield-check", "i-sm") }}<div>{{ t("Cells that start with = + - @ are treated as text, so a file cannot run spreadsheet formulas.") }}</div></div>
+  </div>
+ </div>
+{% elif stage == "preview" %}
+ <div class="card pad">
+  <div class="card-h"><h3>{{ t("2. Check rows") }}</h3><span class="right kpi-inline"><span><b>{{ num(total) }}</b> {{ t("rows") }}</span><span><b>{{ num(good) }}</b> {{ t("ready") }}</span><span><b>{{ num(bad) }}</b> {{ t("with errors") }}</span></span></div>
+  <div class="tablewrap prev"><table class="tb"><thead><tr><th>{{ t("Line") }}</th><th>{{ t("Name") }}</th><th>{{ t("Employee ID") }}</th><th>{{ t("Username") }}</th><th>{{ t("Department") }}</th><th>{{ t("Offices") }}</th><th>{{ t("Result") }}</th></tr></thead><tbody>
+   {% for r in rows %}<tr><td>{{ r.line }}</td><td>{{ r.data.full_name }}</td><td class="mono">{{ r.data.employee_code }}</td><td class="mono">{{ r.data.username }}</td><td>{{ r.data.department }}</td><td class="wrap-ok">{{ r.data.locations }}</td><td class="wrap-ok">{% if r.errors %}{% for e in r.errors %}<span class="badge b-bad">{{ t(e) }}</span> {% endfor %}{% else %}<span class="badge b-ok">{{ t("OK") }}</span>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if total > rows|length %}<p class="muted xs">{{ t("Showing the first {n} rows.", n=rows|length) }}</p>{% endif %}
+  <div class="row wrap mt">
+   <a class="btn" href="/admin/import">{{ ic("chev-l") }}{{ t("Upload another file") }}</a>
+   {% if bad %}<a class="btn" href="/admin/import/errors/{{ token }}">{{ ic("download") }}{{ t("Download error report") }}</a>{% endif %}
+   {% if good %}<form method="post" action="/admin/import/confirm" class="right"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="token" value="{{ token }}"><button class="btn pri" type="submit">{{ ic("check") }}{{ t("Import {n} employees", n=good) }}</button></form>{% endif %}
+  </div>
+ </div>
+{% else %}
+ <div class="card pad">
+  <div class="ibox ig big">{{ ic("check-circle", "i-lg") }}</div>
+  <h2 class="fh">{{ t("{n} employees imported", n=created) }}</h2>
+  {% if cred_token %}<div class="alert warn">{{ ic("key", "i-sm") }}<div>{{ t("Download the initial passwords now. This link works once.") }}</div></div>
+  <a class="btn pri" href="/admin/import/credentials/{{ cred_token }}">{{ ic("download") }}{{ t("Download passwords (.xlsx)") }}</a>{% endif %}
+  <p><a class="link" href="/admin/employees">{{ t("Go to employees") }}</a></p>
+ </div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ static('js/admin.js') }}" defer></script>{% endblock %}

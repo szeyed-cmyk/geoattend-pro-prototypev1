@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ t(message) }}{% endblock %}
+{% block body_class %}plain{% endblock %}
+{% block body %}
+<main id="main" class="pcard">
+  <div class="ibox {{ 'ib' if code == 404 else 'ia' }}">{{ ic("mappin-off" if code == 404 else "alert", "i-lg") }}</div>
+  <div class="muted strong">{{ t("ERROR") }} {{ code }}</div>
+  <h1>{{ t(message) }}</h1>
+  <p>{{ t("Go back and try again, or return to the start page.") }}</p>
+  <a class="btn pri" href="/start">{{ ic("home") }}{{ t("Home") }}</a>
+</main>
+{% endblock %}
